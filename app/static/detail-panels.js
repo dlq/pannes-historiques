@@ -1,11 +1,11 @@
-import { phIconMarkup } from "./icons.js?v=e5df307d85ed";
+import { phIconMarkup } from "./icons.js?v=69e9715dec2e";
 import {
   escapeHtml,
   formatDuration,
   formatPreviousTimeParts,
   label,
   localizeCause,
-} from "./ui-format.js?v=e5df307d85ed";
+} from "./ui-format.js?v=69e9715dec2e";
 
 const DETAIL_EXTRACTED_ROW_LIMIT = 80;
 
