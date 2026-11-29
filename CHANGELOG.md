@@ -13,7 +13,7 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Changed
 
-- Merged November 29 dependency maintenance: pypdf 7.2.0, djlint 1.54.0, Ruff 0.17.6, MapLibre 6.19.0, Biome 2.6.9, Playwright 1.65.1 and Wrangler 4.168.0. Refreshed vendored MapLibre assets and browser cache tokens. Production rollout is pending.
+- Merged November 29 dependency maintenance: pypdf 7.2.0, djlint 1.54.0, Ruff 0.17.6, MapLibre 6.19.0, Biome 2.6.9, Playwright 1.65.1 and Wrangler 4.168.0. Refreshed vendored MapLibre assets and browser cache tokens. Deployed on November 29 as container version 138; built-image checks, live map/search and production health verification passed.
 - Updated CodeQL initialization and analysis together and added a dedicated Dependabot group to keep future action updates aligned.
 - Clarified the French homepage/search title to describe both the outage map and history: `Pannes Hydro-Québec : carte et historique | pannes.ca`. The English title is unchanged.
 - Merged and deployed Python tooling, Gunicorn 27.0.1, npm tooling, MapLibre 6.18.0 and paired CodeQL action updates from dependency PRs #61–#65.
