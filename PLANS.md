@@ -1,7 +1,7 @@
 # Plan: Hydro-Quebec Outage History App
 
 Date: 2026-04-25
-Last updated: 2026-11-21
+Last updated: 2026-11-29
 
 This is the active execution plan. Keep detailed evidence and research notes in `NOTES.md`, completed release history in `CHANGELOG.md`, operational runbooks in `docs/operations.md`, and long maintenance backlogs in `docs/maintenance-backlog.md`.
 
@@ -31,6 +31,8 @@ This is the active execution plan. Keep detailed evidence and research notes in 
 
 ## Current Local Slice
 
+- [x] Merge dependency PRs #66–#69 and the related #70 follow-up. Repaired the MapLibre 6.19.0 vendor mismatch, paired CodeQL actions and added a dedicated update group; all PR checks passed. Details in `NOTES.md`.
+- [ ] Deploy the November 29 Python/npm updates when explicitly requested, then verify production titles/map/search, ingestion and Archive health. Production remains the November 21 image in container version 137.
 - [x] Merge dependency PRs #61–#65, including the MapLibre 6.18.0 vendor repair for #63. Main `0e78d22` passes Quality, CodeQL and Browser regression. The dependency updates are deployed in container version 136.
 - [x] Investigate recurring ingestion/Archive stalls. Live tail confirms D1 error 7429 during Hydro completion bookkeeping after source and Archive writes succeeded. Evidence and uncertainties are in `NOTES.md`.
 - [x] Reduce and pace the summary rebuild burst. Production comparison preserves results and reduces the latest-row read count from about 1.94 million to 497.

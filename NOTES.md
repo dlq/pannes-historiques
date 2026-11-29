@@ -1,7 +1,15 @@
 # Research: Hydro-Québec Historic Outage Data
 
 Date: 2026-04-25
-Last updated: 2026-11-21
+Last updated: 2026-11-29
+
+## Dependency PR repairs and merges, 2026-11-29
+
+- Original PRs #66–#69 merged after green checks. #66 updated Python dependencies (`d4c6703`); #68/#69 were combined at `b9465a1` and merged together via `ceef670`, preserving both original commits. Dependabot opened the related pypdf follow-up #70 during the batch; it also passed and merged as `07db049`. Repaired npm PR #67 merged as `cd1417b`. No open PRs or open CodeQL security alerts remained at final inspection.
+- CodeQL failures were action-version mismatches: initialization loaded configuration from 4.39.5 while analysis ran 4.39.4. Both steps now pin `38112626f97ac1fd7acf3df7ebca51f4677c1b38`. A first-priority `codeql-actions` Dependabot group matches `github/codeql-action/*` without minor/patch classification restrictions, intended to keep SHA-pinned updates together. The dedicated Dependabot configuration validation and both language analyses passed.
+- npm failure was the locked MapLibre 6.19.0 package versus vendored 6.18.0 assets/references. Copied the locked entry/worker modules and source maps, checked unchanged CSS/license parity, updated both runtime version references and regenerated asset tokens (`69e9715dec2e`). Dependabot refreshed #67 while the repair was underway; the repair was replayed onto that new branch without a force push. Final tooling: Biome 2.6.9, Playwright 1.65.1 and Wrangler 4.168.0. Python lock: pypdf 7.2.0, djlint 1.54.0 and Ruff 0.17.6.
+- Validation: all PR Quality, CodeQL and Browser regression checks passed before merge. Local npm format/check, 244 Python tests, 116 Node tests, 94 desktop/mobile Playwright cases and an immutable-existing-image Wrangler dry-run passed. The updated Playwright required its matching Chromium revision, installed with `npx playwright install chromium`. Browser plugin not available; regular Playwright inspected fixture pages at 1440×1000 and 390×844, confirming MapLibre 6.19.0, both titles, four domains, address search/map reframing, no browser errors and no horizontal overflow. Existing OpenFreeMap null-filter and screenshot GPU warnings are nonblocking. Logs and screenshots: `/private/tmp/pannes-nov29-dependencies/`.
+- Deployment is pending an explicit request. Production remains the November 21 French-title build (Worker `c9cc8b96-38cf-4500-b7db-05d4a98c750b`, container version 137, immutable image `sha256:d46bed6de71d72ca457667f94da7e883c53b6403a30590728598ce451a59faf5`). Merging the dependency updates does not deploy pypdf/MapLibre changes. No production deployment was performed during this PR-maintenance task.
 
 ## French homepage title deployment, 2026-11-21
 

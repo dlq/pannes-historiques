@@ -1,6 +1,6 @@
 # Current Snapshot
 
-Last updated: 2026-11-21
+Last updated: 2026-11-29
 
 Read this first for quick orientation. Use `PLANS.md` for the active roadmap, `docs/architecture.md` for runtime boundaries, `docs/cost-containment.md` for cost strategy, and `CHANGELOG.md` for completed release history.
 
@@ -8,6 +8,7 @@ Read this first for quick orientation. Use `PLANS.md` for the active roadmap, `d
 
 - Shipped release and package version: `v0.4.9`, tagged 2026-11-13. The tag includes release documentation for the deployed application.
 - Latest production deployment: application source `b496345`, deployed 2026-11-21 as Worker `c9cc8b96-38cf-4500-b7db-05d4a98c750b` at 100%. Container application version 137 uses immutable amd64 image `sha256:d46bed6de71d72ca457667f94da7e883c53b6403a30590728598ce451a59faf5`. The French title now describes the map and history; the English title is unchanged. Prior D1 repair and dependency updates remain included. Quality, CodeQL, Browser CI, local checks, live desktop/mobile title/map/search checks and the 18:37 UTC changed-source ingestion all passed. Production health at 18:38 UTC is healthy with zero failures and no problems. The Archive summary refreshes daily, so intervening ingestion can produce a routine cursor-lag warning.
+- Pending production rollout: November 29 dependency maintenance merged PRs #66–#70, including pypdf 7.2.0, vendored MapLibre 6.19.0 and paired/grouped CodeQL actions. All PR checks passed; these application dependencies are not yet deployed.
 - Do not treat a merge to `main` as proof of production deployment; record deployment evidence in `PLANS.md` and `CHANGELOG.md`.
 - Current development direction: the `v0.4.9` identifier-free daily feature/action evidence is deployed, with 90-day retention, a private readout, migration `0012`, and the shared interaction-endpoint edge rule active. The eight-week usage decision is recorded in NOTES.md: continue existing bounded collection without analytics expansion. The post-release archive cursor query optimization is deployed and awaits a 24-hour D1 read comparison. `v0.4.8` completed the authenticated cost decision, container-runtime retirement, archive cursor health guard, and autocomplete edge protection.
 - `v0.5.0` remains gated on `v0.4.9`'s bounded usage-data lifecycle and a 14-day observation window with healthy ingestion, bounded archive-summary refresh without unexplained prolonged lag, and no unexplained archive-completeness regression.
