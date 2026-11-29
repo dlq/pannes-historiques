@@ -51,6 +51,11 @@ updates:
       timezone: "America/Toronto"
     open-pull-requests-limit: 5
     groups:
+      # SHA-pinned CodeQL steps must advance together, including updates that
+      # Dependabot cannot classify as minor or patch versions.
+      codeql-actions:
+        patterns:
+          - "github/codeql-action/*"
       actions-minor-patch:
         patterns:
           - "*"
