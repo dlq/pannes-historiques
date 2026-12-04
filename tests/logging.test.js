@@ -208,3 +208,10 @@ test("Worker platform entrypoints never propagate a raw private failure or cause
     console.error = original;
   }
 });
+
+test("oversized stack-frame strings are rejected within the event bounds", () => {
+  const row = buildEvent("request_failed", "ERROR", {
+    error_frames: [`${"-".repeat(100000)}.js:1:2`, "web.py:123"],
+  });
+  assert.deepEqual(row.error_frames, ["web.py:123"]);
+});

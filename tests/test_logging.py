@@ -269,3 +269,11 @@ def fail():
     assert all(row["log_schema_version"] == 1 for row in rows)
     assert "canary" not in stderr
     assert "45.9876543" not in stderr
+
+
+def test_stack_frame_validation_rejects_oversized_names_before_matching():
+    from app.logging import safe_frame
+
+    assert not safe_frame("-" * 100_000 + ".py:1")
+    assert not safe_frame("web.py:" + "1" * 100_000)
+    assert safe_frame("web.py:123")

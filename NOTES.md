@@ -3,6 +3,10 @@
 Date: 2026-04-25
 Last updated: 2026-12-04
 
+## Logging stack-validator CodeQL follow-up, 2026-12-04
+
+- Final main CodeQL analysis opened alert #15 (`py/polynomial-redos`) on the stack-location validator. Added an 80-character pre-match bound and a finite module-name quantifier in both runtimes, including the JavaScript stack extractor. Regression checks include 100,000-character adversarial names/line strings. The site stayed healthy during the follow-up; redeployment and alert-resolution evidence follow after verification.
+
 ## Logging and dependency deployment verified, 2026-12-04
 
 - Committed/pushed code and docs as `9097b3b`; GitHub Quality, both CodeQL languages and all browser checks passed before rollout. The image also includes the already-merged December 4 dependency updates (#71/#72), including MapLibre 6.20.0.

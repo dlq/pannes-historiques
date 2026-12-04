@@ -47,10 +47,10 @@ const FRAME_MODULES = new Set(
     " ",
   ),
 );
-const FRAME = /^([a-z0-9_-]+\.(?:py|js)):[1-9][0-9]{0,6}(?::[1-9][0-9]{0,5})?$/;
+const FRAME = /^([a-z0-9_-]{1,64}\.(?:py|js)):[1-9][0-9]{0,6}(?::[1-9][0-9]{0,5})?$/;
 const CURSOR = /^bispoly:[0-9]{14}:[0-9]{1,10}$/;
 function safeFrame(value) {
-  const match = typeof value === "string" ? value.match(FRAME) : null;
+  const match = typeof value === "string" && value.length <= 80 ? value.match(FRAME) : null;
   return Boolean(match && FRAME_MODULES.has(match[1]));
 }
 export const LOG_CONTRACT = Object.freeze({
@@ -94,7 +94,7 @@ export function safeError(error) {
         .slice(1, 21)
         .flatMap((line) => {
           const match = line.match(
-            /(?:^|[ /])([a-z0-9_-]+\.js:[1-9][0-9]{0,6}:[1-9][0-9]{0,5})\)?$/,
+            /(?:^|[ /])([a-z0-9_-]{1,64}\.js:[1-9][0-9]{0,6}:[1-9][0-9]{0,5})\)?$/,
           );
           return match && safeFrame(match[1]) ? [match[1]] : [];
         });

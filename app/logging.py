@@ -55,12 +55,12 @@ REQUEST_ID = re.compile(
 FRAME_MODULES = frozenset(
     "web.py perf.py services.py hydro.py disclosures.py durable_runtime.py geocoding.py safe_files.py db.py logging.py worker.js container.js container-proxy.js usage-evidence.js d1-retry.js logging.js".split()
 )
-FRAME = re.compile(r"([a-z0-9_-]+\.(?:py|js)):[1-9][0-9]{0,6}(?::[1-9][0-9]{0,5})?\Z")
+FRAME = re.compile(r"([a-z0-9_-]{1,64}\.(?:py|js)):[1-9][0-9]{0,6}(?::[1-9][0-9]{0,5})?\Z")
 CURSOR = re.compile(r"bispoly:[0-9]{14}:[0-9]{1,10}\Z")
 
 
 def safe_frame(value) -> bool:
-    match = FRAME.fullmatch(value) if type(value) is str else None
+    match = FRAME.fullmatch(value) if type(value) is str and len(value) <= 80 else None
     return bool(match and match[1] in FRAME_MODULES)
 
 
