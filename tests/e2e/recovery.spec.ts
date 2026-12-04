@@ -1,4 +1,28 @@
-import { expect, test } from "@playwright/test";
+import { type BrowserContext, expect, test, type Worker } from "@playwright/test";
+
+async function setWorkerOffline(
+  context: BrowserContext,
+  worker: Worker,
+  offline: boolean,
+  pageUrl: string,
+) {
+  await context.setOffline(offline);
+  // A controller can be ready before browser network emulation reaches its
+  // worker target. Establish the actual network state before navigating.
+  await expect
+    .poll(
+      () =>
+        worker.evaluate(async (url) => {
+          try {
+            return (await fetch(url, { cache: "no-store" })).ok;
+          } catch {
+            return false;
+          }
+        }, new URL("/healthz", pageUrl).href),
+      { message: `service worker network is ${offline ? "offline" : "online"}` },
+    )
+    .toBe(!offline);
+}
 
 for (const lang of ["fr", "en"]) {
   for (const code of [1, 2, 3, 0]) {
@@ -46,6 +70,7 @@ for (const lang of ["fr", "en"]) {
 
   test(`offline recovery preserves the ${lang} address URL`, async ({ page, context }) => {
     const path = lang === "en" ? "/?lang=en&q=5220+Rue+Jeanne-Mance" : "/?q=5220+Rue+Jeanne-Mance";
+    const workerReady = context.waitForEvent("serviceworker");
     await page.goto(path);
     await expect(page.locator('.ph-sheet-content[data-domain="overview"]')).toBeVisible();
     await page.evaluate(async () => {
@@ -57,9 +82,11 @@ for (const lang of ["fr", "en"]) {
           });
         });
     });
+    const worker = await workerReady;
     const url = page.url();
-    await context.setOffline(true);
-    await page.reload();
+    await setWorkerOffline(context, worker, true, url);
+    const offlineResponse = await page.reload();
+    expect(offlineResponse?.fromServiceWorker()).toBe(true);
     await expect(page).toHaveTitle(lang === "en" ? "pannes.ca offline" : "pannes.ca hors ligne");
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(
@@ -74,7 +101,7 @@ for (const lang of ["fr", "en"]) {
     await retry.click();
     await expect(retry).toBeVisible();
     expect(page.url()).toBe(url);
-    await context.setOffline(false);
+    await setWorkerOffline(context, worker, false, url);
     await retry.click();
     await expect(page.locator('.ph-sheet-content[data-domain="overview"]')).toBeVisible();
     expect(page.url()).toBe(url);
