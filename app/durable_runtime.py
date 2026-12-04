@@ -5,7 +5,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from .perf import current_timer
+from .logging import log_event
 
 PUBLIC_DURABLE_RUNTIME_READS = frozenset({"map-context", "previous-archive-summary"})
 
@@ -43,5 +43,5 @@ class DurableRuntimeClient:
             with urllib.request.urlopen(request, timeout=8) as response:
                 return json.loads(response.read().decode("utf-8"))
         except Exception as exc:
-            current_timer().set(f"durable_runtime_{path.replace('/', '_')}_error", str(exc))
+            log_event("dependency_failed", level="WARN", operation="durable_runtime", error=exc)
             return None

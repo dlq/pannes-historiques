@@ -1,5 +1,6 @@
 import { unzipSync } from "fflate";
 import { jsonResponse } from "./http-response.js";
+import { httpError, logEvent, safeErrorSummary } from "./logging.js";
 
 export { ContainerProxy } from "@cloudflare/containers";
 export { PannesContainer } from "./container.js";
@@ -64,49 +65,59 @@ const MUNICIPAL_ARCHIVE_SUMMARY_REFRESH_MS = 24 * 60 * 60 * 1000;
 
 export default {
   async fetch(request, env) {
-    const url = new URL(request.url);
-    if (url.protocol === "http:" || url.hostname === "www.pannes.ca") {
-      url.protocol = "https:";
-      url.hostname = "pannes.ca";
-      return Response.redirect(url.toString(), 308);
+    try {
+      return await handleFetch(request, env);
+    } catch (error) {
+      logEvent("request_failed", { level: "ERROR", error });
+      throw new Error("request_failed");
     }
-    const route = workerRouteForPath(url.pathname);
-    if (route === "blocked") return new Response("Not found", { status: 404 });
-    if (route === "cost_health") {
-      if (!operationalRequest(request, env)) return new Response("Not found", { status: 404 });
-      return costHealthResponse(env);
-    }
-    if (route === "usage_evidence") {
-      return usageEvidenceResponse(env.DB, { authorized: operationalRequest(request, env) });
-    }
-    if (route === "usage_collection") return usageCollectionResponse(request, env.DB);
-    if (route === "ingestion_health") return ingestionHealthResponse(env);
-    if (route === "durable_hydro") return durableHydroResponse(env);
-    if (route === "durable_status") {
-      if (!operationalRequest(request, env)) {
-        return new Response("Not found", { status: 404 });
-      }
-      return durableStatusResponse(env);
-    }
-    if (route === "durable_nearby") return durableNearbyResponse(request, env);
-    if (route === "durable_history_nearby") return durableHistoryNearbyResponse(request, env);
-    if (route === "durable_runtime") return durableRuntimeResponse(request, env);
-    if (isLowCostMode(env)) return lowCostContainerResponse();
-    return fetchContainerRequest(request, env, CONTAINER_INSTANCE_NAME);
   },
 
   async scheduled(controller, env, ctx) {
-    if (DISCLOSURE_CRONS.has(controller.cron)) {
-      ctx.waitUntil(runDisclosureSchedule(env));
-    } else if (MAINTENANCE_CRONS.has(controller.cron)) {
-      ctx.waitUntil(runMaintenanceSchedule(env));
-    } else if (HYDRO_CRONS.has(controller.cron)) {
-      ctx.waitUntil(runHydroSchedule(env));
-    } else {
-      console.error("Unknown scheduled cron", controller.cron);
-    }
+    const safeJob = (promise) =>
+      promise.catch((error) => {
+        logEvent("job_failed", { level: "ERROR", error });
+        throw new Error("scheduled_job_failed");
+      });
+    if (DISCLOSURE_CRONS.has(controller.cron)) ctx.waitUntil(safeJob(runDisclosureSchedule(env)));
+    else if (MAINTENANCE_CRONS.has(controller.cron))
+      ctx.waitUntil(safeJob(runMaintenanceSchedule(env)));
+    else if (HYDRO_CRONS.has(controller.cron)) ctx.waitUntil(safeJob(runHydroSchedule(env)));
+    else logEvent("unknown_cron", { level: "ERROR" });
   },
 };
+
+async function handleFetch(request, env) {
+  const url = new URL(request.url);
+  if (url.protocol === "http:" || url.hostname === "www.pannes.ca") {
+    url.protocol = "https:";
+    url.hostname = "pannes.ca";
+    return Response.redirect(url.toString(), 308);
+  }
+  const route = workerRouteForPath(url.pathname);
+  if (route === "blocked") return new Response("Not found", { status: 404 });
+  if (route === "cost_health") {
+    if (!operationalRequest(request, env)) return new Response("Not found", { status: 404 });
+    return costHealthResponse(env);
+  }
+  if (route === "usage_evidence") {
+    return usageEvidenceResponse(env.DB, { authorized: operationalRequest(request, env) });
+  }
+  if (route === "usage_collection") return usageCollectionResponse(request, env.DB);
+  if (route === "ingestion_health") return ingestionHealthResponse(env);
+  if (route === "durable_hydro") return durableHydroResponse(env);
+  if (route === "durable_status") {
+    if (!operationalRequest(request, env)) {
+      return new Response("Not found", { status: 404 });
+    }
+    return durableStatusResponse(env);
+  }
+  if (route === "durable_nearby") return durableNearbyResponse(request, env);
+  if (route === "durable_history_nearby") return durableHistoryNearbyResponse(request, env);
+  if (route === "durable_runtime") return durableRuntimeResponse(request, env);
+  if (isLowCostMode(env)) return lowCostContainerResponse();
+  return fetchContainerRequest(request, env, CONTAINER_INSTANCE_NAME);
+}
 
 function operationalRequest(request, env) {
   return isOperationalRequest(request, env.PANNES_OPERATION_TOKEN);
@@ -152,7 +163,7 @@ async function runHydroSchedule(env) {
     };
     summary.d1 = await syncHydroFromContainerResult(env, summary.container);
   } catch (error) {
-    summary.errors.push({ step: "container_hydro_sync", error: String(error?.stack || error) });
+    summary.errors.push({ step: "container_hydro_sync", error: safeErrorSummary(error) });
   }
   if (summary.d1?.some((source) => source.source === "bis" && source.changed)) {
     try {
@@ -162,20 +173,30 @@ async function runHydroSchedule(env) {
         refreshSummary: false,
       });
     } catch (error) {
-      summary.errors.push({ step: "municipal_archive", error: String(error?.stack || error) });
+      summary.errors.push({ step: "municipal_archive", error: safeErrorSummary(error) });
     }
   } else {
     summary.municipal_archive = { skipped: "hydro_bis_unchanged" };
   }
   const status = summary.errors.length ? "error" : "ok";
-  if (summary.errors.length) console.error("Hydro schedule completed with errors", summary);
+  if (summary.errors.length)
+    logEvent("job_failed", {
+      level: "ERROR",
+      job_name: "hydro_changed",
+      run_id: run.meta.last_row_id,
+      error_count: summary.errors.length,
+    });
   await recordRunFinished(env.DB, run.meta.last_row_id, status, summary);
   if (
     !(await storeRuntimeSummary(env.DB, "hydro_schedule", { status, ...summary }, started, {
       retryOverload: true,
     }))
   )
-    console.error("Hydro runtime summary publication failed", { runId: run.meta.last_row_id });
+    logEvent("summary_publication_failed", {
+      level: "ERROR",
+      operation: "hydro_schedule",
+      run_id: run.meta.last_row_id,
+    });
 }
 
 async function runMaintenanceSchedule(env) {
@@ -193,19 +214,29 @@ async function runMaintenanceSchedule(env) {
   try {
     summary.archive_health = await cleanupIngestionRuns(env.DB);
   } catch (error) {
-    summary.archive_health = { error: String(error?.stack || error) };
-    summary.errors.push({ step: "archive_health", error: String(error?.stack || error) });
-    console.error("Archive-health cleanup failed", summary.archive_health);
+    summary.archive_health = { error: safeErrorSummary(error) };
+    summary.errors.push({ step: "archive_health", error: safeErrorSummary(error) });
+    logEvent("maintenance_step_failed", {
+      level: "ERROR",
+      operation: "archive_health",
+      run_id: run.meta.last_row_id,
+      error,
+    });
   }
   try {
     summary.derived_hydro_feed_history = await cleanupDerivedHydroFeedHistory(env.DB);
   } catch (error) {
-    summary.derived_hydro_feed_history = { error: String(error?.stack || error) };
+    summary.derived_hydro_feed_history = { error: safeErrorSummary(error) };
     summary.errors.push({
       step: "derived_hydro_feed_history",
-      error: String(error?.stack || error),
+      error: safeErrorSummary(error),
     });
-    console.error("Derived Hydro feed cleanup failed", summary.derived_hydro_feed_history);
+    logEvent("maintenance_step_failed", {
+      level: "ERROR",
+      operation: "derived_hydro_feed_history",
+      run_id: run.meta.last_row_id,
+      error,
+    });
   }
   try {
     summary.municipal_archive = await runMunicipalArchiveBackfill(env, {
@@ -213,9 +244,14 @@ async function runMaintenanceSchedule(env) {
       preferStoredCursor: true,
     });
   } catch (error) {
-    summary.municipal_archive = { error: String(error?.stack || error) };
-    summary.errors.push({ step: "municipal_archive", error: String(error?.stack || error) });
-    console.error("Municipal archive maintenance failed", summary.municipal_archive);
+    summary.municipal_archive = { error: safeErrorSummary(error) };
+    summary.errors.push({ step: "municipal_archive", error: safeErrorSummary(error) });
+    logEvent("maintenance_step_failed", {
+      level: "ERROR",
+      operation: "municipal_archive",
+      run_id: run.meta.last_row_id,
+      error,
+    });
   }
   try {
     if (await shouldRunDailyMaintenance(env.DB, "geocode_cache_last_cleanup_at", started)) {
@@ -225,9 +261,14 @@ async function runMaintenanceSchedule(env) {
       summary.geocode_cache = { skipped: "daily_cleanup_not_due" };
     }
   } catch (error) {
-    summary.geocode_cache = { error: String(error?.stack || error) };
-    summary.errors.push({ step: "geocode_cache", error: String(error?.stack || error) });
-    console.error("Geocode-cache cleanup failed", summary.geocode_cache);
+    summary.geocode_cache = { error: safeErrorSummary(error) };
+    summary.errors.push({ step: "geocode_cache", error: safeErrorSummary(error) });
+    logEvent("maintenance_step_failed", {
+      level: "ERROR",
+      operation: "geocode_cache",
+      run_id: run.meta.last_row_id,
+      error,
+    });
   }
   try {
     if (await shouldRunDailyMaintenance(env.DB, "usage_evidence_last_cleanup_at", started)) {
@@ -237,26 +278,39 @@ async function runMaintenanceSchedule(env) {
       summary.usage_evidence = { skipped: "daily_cleanup_not_due" };
     }
   } catch (error) {
-    summary.usage_evidence = { error: String(error?.stack || error) };
-    summary.errors.push({ step: "usage_evidence", error: String(error?.stack || error) });
-    console.error("Usage-evidence cleanup failed", summary.usage_evidence);
+    summary.usage_evidence = { error: safeErrorSummary(error) };
+    summary.errors.push({ step: "usage_evidence", error: safeErrorSummary(error) });
+    logEvent("maintenance_step_failed", {
+      level: "ERROR",
+      operation: "usage_evidence",
+      run_id: run.meta.last_row_id,
+      error,
+    });
   }
   try {
     summary.ingestion_health = await reportIngestionHealth(env);
   } catch (error) {
-    summary.ingestion_health = { error: String(error?.stack || error) };
-    summary.errors.push({ step: "ingestion_health", error: String(error?.stack || error) });
+    summary.ingestion_health = { error: safeErrorSummary(error) };
+    summary.errors.push({ step: "ingestion_health", error: safeErrorSummary(error) });
   }
   const status = summary.errors.length ? "error" : "ok";
-  if (summary.errors.length) console.error("Maintenance schedule completed with errors", summary);
+  if (summary.errors.length)
+    logEvent("job_failed", {
+      level: "ERROR",
+      job_name: "maintenance",
+      run_id: run.meta.last_row_id,
+      error_count: summary.errors.length,
+    });
   await recordRunFinished(env.DB, run.meta.last_row_id, status, summary);
   if (
     !(await storeRuntimeSummary(env.DB, "maintenance_schedule", { status, ...summary }, started, {
       retryOverload: true,
     }))
   )
-    console.error("Maintenance runtime summary publication failed", {
-      runId: run.meta.last_row_id,
+    logEvent("summary_publication_failed", {
+      level: "ERROR",
+      operation: "maintenance_schedule",
+      run_id: run.meta.last_row_id,
     });
 }
 
@@ -268,18 +322,15 @@ async function reportIngestionHealth(env) {
   try {
     const health = await readIngestionHealth(env.DB);
     if (health.healthy) return health;
-    console.error(
-      "INGESTION_UNHEALTHY",
-      JSON.stringify({
-        problems: health.problems,
-        snapshot_age_minutes: health.snapshot_age_minutes,
-        consecutive_failures: health.consecutive_failures,
-        last_successful_run: health.last_successful_run,
-      }),
-    );
+    logEvent("ingestion_unhealthy", {
+      level: "ERROR",
+      snapshot_age_minutes: health.snapshot_age_minutes,
+      consecutive_failures: health.consecutive_failures,
+      error_count: health.problems.length,
+    });
     return health;
   } catch (error) {
-    console.error("INGESTION_HEALTH_CHECK_FAILED", String(error));
+    logEvent("health_check_failed", { level: "ERROR", operation: "ingestion_health", error });
     throw error;
   }
 }
@@ -383,8 +434,7 @@ async function fetchContainerRawSnapshot(env, snapshot) {
     }),
   );
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`raw snapshot returned HTTP ${response.status}: ${text.slice(0, 300)}`);
+    throw httpError(response.status);
   }
   return {
     bytes: await response.arrayBuffer(),
@@ -410,7 +460,7 @@ async function callContainerJson(env, path) {
   );
   const text = await response.text();
   if (!response.ok) {
-    throw new Error(`${path} returned HTTP ${response.status}: ${text.slice(0, 300)}`);
+    throw httpError(response.status);
   }
   return JSON.parse(text);
 }
@@ -436,7 +486,7 @@ async function callContainerJsonPost(env, path, payload, { timeoutMs } = {}) {
     );
     const text = await response.text();
     if (!response.ok) {
-      throw new Error(`${path} returned HTTP ${response.status}: ${text.slice(0, 300)}`);
+      throw httpError(response.status);
     }
     return JSON.parse(text);
   } finally {
@@ -471,7 +521,7 @@ async function callContainerBytesPost(
     );
     const text = await response.text();
     if (!response.ok) {
-      throw new Error(`${path} returned HTTP ${response.status}: ${text.slice(0, 300)}`);
+      throw httpError(response.status);
     }
     return JSON.parse(text);
   } finally {
@@ -517,7 +567,7 @@ async function runDisclosureBatchJob(
           const archived = await archiveDisclosureSource(env, source);
           summary.archives.push(archived);
         } catch (error) {
-          const errorText = String(error?.stack || error);
+          const errorText = safeErrorSummary(error);
           await markDisclosureSourceError(env.DB, [source.source_key], errorText);
           summary.archives.push({
             source_key: source.source_key,
@@ -546,7 +596,7 @@ async function runDisclosureBatchJob(
           summary.total_events += parsed.d1.events;
           summary.total_errors += parsed.d1.source_file_errors.length;
         } catch (error) {
-          const errorText = String(error?.stack || error);
+          const errorText = safeErrorSummary(error);
           await markDisclosureParseError(env.DB, [source.source_key], errorText);
           summary.parses.push({
             source_key: source.source_key,
@@ -580,7 +630,7 @@ async function runDisclosureBatchJob(
     await recordRunFinished(env.DB, run.meta.last_row_id, "ok", summary);
     return summary;
   } catch (error) {
-    summary.error = String(error?.stack || error);
+    summary.error = safeErrorSummary(error);
     await recordRunFinished(env.DB, run.meta.last_row_id, "error", summary);
     throw error;
   }
@@ -811,7 +861,7 @@ async function fetchArrayBuffer(
       signal: controller?.signal,
     });
     if (!response.ok) {
-      throw new Error(`${url} returned HTTP ${response.status}`);
+      throw httpError(response.status);
     }
     const bytes = await response.arrayBuffer();
     return {
@@ -975,7 +1025,7 @@ async function syncDisclosureSourceFiles(env, sources, syncedAt) {
         .run();
       filesArchived += 1;
     } catch (error) {
-      fileErrors.push({ source: source.dai_number, error: String(error?.message || error) });
+      fileErrors.push({ source: source.dai_number, error: safeErrorSummary(error) });
     }
   }
   return { filesArchived, fileErrors };
@@ -994,8 +1044,7 @@ async function fetchContainerDisclosureSource(env, sourceKey) {
     }),
   );
   if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`source file returned HTTP ${response.status}: ${text.slice(0, 300)}`);
+    throw httpError(response.status);
   }
   return {
     bytes: await response.arrayBuffer(),
@@ -1500,7 +1549,7 @@ async function readArchiveSummaryHealth(db) {
   } catch (error) {
     // This body is public, so the detail goes to the log and the caller gets a
     // fixed string. A D1 error can name tables and columns.
-    console.error("archive summary health check failed", error);
+    logEvent("health_check_failed", { level: "ERROR", operation: "archive_summary", error });
     return { problems: ["archive summary health check failed"], warnings: [] };
   }
 }
@@ -1530,7 +1579,7 @@ async function ingestionHealthResponse(env) {
   } catch (error) {
     // A health probe that cannot read its own data plane is unhealthy. The
     // detail is logged rather than returned, because this body is public.
-    console.error("ingestion health check failed", error);
+    logEvent("health_check_failed", { level: "ERROR", operation: "ingestion_health", error });
     return jsonResponse({ healthy: false, problems: ["health check failed"] }, { status: 503 });
   }
   return jsonResponse(
@@ -1577,7 +1626,7 @@ async function readContainerState(container) {
     const state = await container.getState();
     return { state: state?.status || null, last_change_ms: state?.lastChange || null };
   } catch (error) {
-    return { state: null, error: String(error) };
+    return { state: null, error: safeErrorSummary(error) };
   }
 }
 
@@ -2635,15 +2684,12 @@ async function runtimeMunicipalPreviousArchiveSummaryResponse(env) {
 }
 
 async function refreshMunicipalArchiveSummary(db, sourceCursor = "") {
-  console.log("Archive summary refresh started", { sourceCursor });
+  logEvent("archive_refresh_started", { source_cursor: sourceCursor });
   const summary = await buildMunicipalArchiveSummary(db);
   const problems = archiveSummaryIncoherences(summary);
   if (problems.length) throw new Error(problems.join("; "));
   await storeMunicipalArchiveSummary(db, summary, sourceCursor);
-  console.log("Archive summary refresh completed", {
-    sourceCursor,
-    generatedAt: summary.generatedAt,
-  });
+  logEvent("archive_refresh_completed", { source_cursor: sourceCursor });
   return summary;
 }
 

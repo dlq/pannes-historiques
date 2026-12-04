@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import json
-import logging
 import time
 import urllib.parse
 import urllib.request
@@ -18,9 +17,8 @@ from .disclosures import DisclosureCollector
 from .durable_runtime import DurableRuntimeClient
 from .geocoding import GeocodingService, haversine_meters
 from .hydro import HydroCollector
+from .logging import log_event
 from .perf import current_timer
-
-LOGGER = logging.getLogger(__name__)
 
 DURABLE_RUNTIME_CACHEABLE_PATHS = {
     "map-context",
@@ -401,8 +399,8 @@ class AppService:
             result = factory()
             self._record_job_finished(run_id, "ok", result)
             return result
-        except Exception:
-            LOGGER.exception("Collection job failed job=%s", job_name)
+        except Exception as error:
+            log_event("job_failed", level="ERROR", error=error, job_name=job_name)
             result = {"errors": [{"job": job_name, "error": "collection failed"}]}
             self._record_job_finished(run_id, "error", result)
             return result
@@ -457,18 +455,19 @@ class AppService:
         cache_none: bool = True,
         should_cache=None,
     ):
+        timing_key = key.split(":", 1)[0]
         now = time.monotonic()
         cached = self._context_cache.get(key)
         if cached and (cached["expires_at"] is None or cached["expires_at"] > now):
-            current_timer().set(f"context_cache.{key}.hit", True)
+            current_timer().set(f"context_cache.{timing_key}.hit", True)
             return cached["value"]
 
         if cached:
-            current_timer().set(f"context_cache.{key}.expired", True)
+            current_timer().set(f"context_cache.{timing_key}.expired", True)
 
         if key not in self._context_cache or cached:
-            current_timer().set(f"context_cache.{key}.hit", False)
-            with current_timer().step(f"context_cache.{key}.build"):
+            current_timer().set(f"context_cache.{timing_key}.hit", False)
+            with current_timer().step(f"context_cache.{timing_key}.build"):
                 value = factory()
                 if value is None and not cache_none:
                     return value
@@ -1110,7 +1109,16 @@ class AppService:
                 with urllib.request.urlopen(request, timeout=8) as response:
                     return json.loads(response.read().decode("utf-8"))
         except Exception as exc:
-            timer.set(f"{timing_prefix}_error", str(exc))
+            log_event(
+                "dependency_failed",
+                level="WARN",
+                operation="durable_nearby"
+                if timing_prefix == "search.durable_nearby"
+                else "durable_history"
+                if timing_prefix == "search.durable_history"
+                else "durable_hydro",
+                error=exc,
+            )
             return None
 
     def _find_durable_current_matches(

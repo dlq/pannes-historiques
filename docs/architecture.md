@@ -55,6 +55,10 @@ The interface is one full-bleed MapLibre GL v6 map (OpenFreeMap Liberty vector s
 - `runtime_summaries` stores keyed JSON summaries for request-path payloads and diagnostics that would otherwise rebuild from multiple D1 tables. `map_context`, `hydro_source:*`, `hydro_schedule`, `maintenance_schedule`, and `disclosure_sync` are the first intended keys.
 - `scripts/maintenance/` owns one-off or operator-driven maintenance scripts. The [module-loading baseline](browser-module-baseline.md) measures document resources in isolated cold/warm browser contexts; it does not establish real-user latency or container cost.
 
+## Operational Logging
+
+`app/logging.py` and `src/logging.js` own the internal version-1 operational-event contract; shared fixtures guard field/event parity. Python includes safe framework/Gunicorn output; Worker events use structured objects. Events use known routes, bounded timing fields, safe error categories/module-line locations and no raw request/private data. The implementation is pending deployment; production remains on November 29's log format. See [ADR 0008](adr/0008-safe-structured-operational-logs.md) and the [operations logging guide](operations.md#logging-and-diagnostic-history).
+
 ## Enforced Module Boundaries
 
 `uv run python scripts/check_module_boundaries.py` enforces the core runtime boundaries:

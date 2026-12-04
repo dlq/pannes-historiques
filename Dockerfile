@@ -4,6 +4,7 @@ LABEL ca.pannes.runtime-secret-rollout="2026-06-20"
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
+    APP_LOG_ENVIRONMENT=production \
     APP_HOST=0.0.0.0 \
     APP_PORT=8080 \
     AUTO_REFRESH_ON_SEARCH=0 \

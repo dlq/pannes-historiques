@@ -1,4 +1,5 @@
 import { jsonResponse } from "./http-response.js";
+import { logEvent } from "./logging.js";
 
 const RETENTION_DAYS = 90;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -198,7 +199,7 @@ export async function usageCollectionResponse(request, db, now = new Date()) {
   try {
     await incrementDailyUsage(db, event, classifyUsageRequest(request), now);
   } catch (error) {
-    console.error("Usage-evidence increment failed", error);
+    logEvent("usage_write_failed", { level: "ERROR", error });
     return new Response(null, { status: 503, headers: { "Cache-Control": "no-store" } });
   }
   return new Response(null, {
@@ -212,7 +213,7 @@ export async function usageEvidenceResponse(db, { authorized, now = new Date() }
   try {
     return jsonResponse(await readUsageEvidence(db, now));
   } catch (error) {
-    console.error("Usage-evidence readout failed", error);
+    logEvent("usage_read_failed", { level: "ERROR", error });
     return jsonResponse({ error: "usage evidence unavailable" }, { status: 503 });
   }
 }

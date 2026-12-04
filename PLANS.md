@@ -31,6 +31,10 @@ This is the active execution plan. Keep detailed evidence and research notes in 
 
 ## Current Local Slice
 
+- [x] Inventory logging and draft the [logging/operational-history plan](docs/plans/logging.md): shared event contract, privacy/correlation, event selection, managed expiry and bounded local captures. Planning only; production account settings/cost baseline and implementation remain pending.
+- [x] Implement the first logging slice: inspect available production settings/live-tail sample; add safe shared format/fields, framework/Gunicorn formatting, private-data exclusions and prepared platform query redaction. See ADR 0008 and NOTES; deployment is pending.
+- [ ] Finish logging account retention/usage verification where access permits, full correlation/coverage, sampling/noise controls and optional local capture rotation. Preserve D1 job history and existing health monitoring.
+
 - [x] Repair and merge dependency PRs #71/#72 with all checks green: djlint 1.54.2, MapLibre 6.20.0 vendor parity, explicit service-worker network-state synchronization in offline tests, and patched Wrangler 4.171.0 tooling. Combined Python, Node, browser, visual and dry-run checks passed; evidence in `NOTES.md`.
 - [ ] Deploy the December 4 dependency updates when authorized, then verify exact live assets, desktop/mobile map/search and ingestion/Archive health. Production still runs November 29's container version 138.
 

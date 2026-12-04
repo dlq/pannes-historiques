@@ -4,11 +4,13 @@ import argparse
 import json
 
 from app.config import Settings
+from app.logging import configure_logging
 from app.services import AppService
 from app.web import create_app, serialize_payload
 
 
 def main() -> None:
+    configure_logging()
     parser = argparse.ArgumentParser(description="Pannes Historiques app")
     subparsers = parser.add_subparsers(dest="command")
 

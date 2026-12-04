@@ -1,4 +1,5 @@
 import { Container } from "@cloudflare/containers";
+import { logEvent } from "./logging.js";
 
 export class PannesContainer extends Container {
   defaultPort = 8080;
@@ -8,6 +9,7 @@ export class PannesContainer extends Container {
   get envVars() {
     return {
       APP_HOST: "0.0.0.0",
+      APP_LOG_ENVIRONMENT: "production",
       APP_PORT: "8080",
       AUTO_REFRESH_ON_SEARCH: "0",
       DURABLE_HISTORY_URL: "https://pannes.ca/api/durable/history-nearby",
@@ -18,15 +20,15 @@ export class PannesContainer extends Container {
   }
 
   onStart() {
-    console.log("Pannes container started");
+    logEvent("container_started");
   }
 
   onStop() {
-    console.log("Pannes container stopped");
+    logEvent("container_stopped");
   }
 
   onError(error) {
-    console.error("Pannes container error", error);
-    throw error;
+    logEvent("container_failed", { level: "ERROR", error });
+    throw new Error("container_failed");
   }
 }

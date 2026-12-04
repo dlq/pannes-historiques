@@ -2,7 +2,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import logging
 import urllib.request
 import zipfile
 from dataclasses import dataclass
@@ -14,10 +13,10 @@ from typing import Any
 from defusedxml import ElementTree as ET
 
 from .db import open_db
+from .logging import log_event
 from .safe_files import read_limited, validate_zip_archive
 
 HYDRO_ROOT = "https://pannes.hydroquebec.com/pannes/donnees/v3_0"
-LOGGER = logging.getLogger(__name__)
 
 
 def _collection_error(source: str) -> dict[str, str]:
@@ -53,8 +52,8 @@ class HydroCollector:
                 result = self.collect_source(source)
                 results["snapshots"].extend(result["snapshots"])
                 results["errors"].extend(result["errors"])
-            except Exception:
-                LOGGER.exception("Hydro collection failed for source=%s", source)
+            except Exception as error:
+                log_event("collection_failed", level="ERROR", error=error, source=source)
                 results["errors"].append(_collection_error(source))
         return results
 
@@ -98,8 +97,8 @@ class HydroCollector:
         try:
             version = self._fetch_version(source)
             results["snapshots"].extend(self._fetch_payloads(source, version))
-        except Exception:
-            LOGGER.exception("Hydro collection failed for source=%s", source)
+        except Exception as error:
+            log_event("collection_failed", level="ERROR", error=error, source=source)
             results["errors"].append(_collection_error(source))
         return results
 
@@ -133,8 +132,8 @@ class HydroCollector:
                     version_content_type=content_type,
                 )
             )
-        except Exception:
-            LOGGER.exception("Hydro collection failed for source=%s", source)
+        except Exception as error:
+            log_event("collection_failed", level="ERROR", error=error, source=source)
             results["errors"].append(_collection_error(source))
         return results
 
@@ -169,8 +168,8 @@ class HydroCollector:
                     version_content_type=content_type,
                 )
             )
-        except Exception:
-            LOGGER.exception("Hydro collection failed for source=%s", source)
+        except Exception as error:
+            log_event("collection_failed", level="ERROR", error=error, source=source)
             results["errors"].append(_collection_error(source))
         return results
 

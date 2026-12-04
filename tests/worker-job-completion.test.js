@@ -3,6 +3,7 @@ import { readFileSync } from "node:fs";
 import test from "node:test";
 import { runInNewContext } from "node:vm";
 import { retryD1Operation } from "../src/d1-retry.js";
+import { safeErrorSummary } from "../src/logging.js";
 
 const source = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
 function load(name, context) {
@@ -36,11 +37,12 @@ test("changed-source ingestion records completion before a failed runtime public
       calls.push("publish");
       return false;
     },
-    console: { error: (...args) => errors.push(args) },
+    logEvent: (...args) => errors.push(args),
+    safeErrorSummary,
   });
   await run({ DB: {} });
   assert.deepEqual(calls, ["backfill", "finished", "publish"]);
-  assert.equal(errors[0][0], "Hydro runtime summary publication failed");
+  assert.equal(errors[0][0], "summary_publication_failed");
 });
 
 test("maintenance preserves an Archive failure in a completed error record", async () => {
@@ -59,11 +61,13 @@ test("maintenance preserves an Archive failure in a completed error record", asy
       completed = { status, summary };
     },
     storeRuntimeSummary: async () => true,
-    console: { error: (...args) => messages.push(args) },
+    logEvent: (...args) => messages.push(args),
+    safeErrorSummary,
   });
   await run({ DB: {} });
   assert.equal(completed.status, "error");
   assert.equal(completed.summary.errors[0].step, "municipal_archive");
+  assert.equal(completed.summary.errors[0].error, "d1_overloaded:Error");
   assert.ok(messages.length > 0);
 });
 
@@ -146,7 +150,13 @@ test("Archive rebuild executes four paced reads instead of a concurrent query bu
 test("summary payload and refresh timestamp publish in one retryable batch", async () => {
   const batches = [];
   const db = {
-    prepare(sql) { return { bind(...values) { return { sql, values }; } }; },
+    prepare(sql) {
+      return {
+        bind(...values) {
+          return { sql, values };
+        },
+      };
+    },
     async batch(statements) {
       batches.push(statements);
       if (batches.length === 1) throw new Error("D1 DB is overloaded");
@@ -154,7 +164,7 @@ test("summary payload and refresh timestamp publish in one retryable batch", asy
     },
   };
   const publish = load("storeMunicipalArchiveSummary", {
-    retryD1Operation: operation => retryD1Operation(operation, { sleep: async () => {} }),
+    retryD1Operation: (operation) => retryD1Operation(operation, { sleep: async () => {} }),
   });
   await publish(db, { generatedAt: "2026-11-21T17:00:00Z", windows: [] }, "cursor");
   assert.equal(batches.length, 2);
@@ -168,12 +178,22 @@ test("runtime-cache publication retries overload only when scheduled jobs opt in
   for (const scheduled of [false, true]) {
     let writes = 0;
     const publish = load("storeRuntimeSummary", {
-      retryD1Operation: operation => retryD1Operation(operation, { sleep: async () => {} }),
+      retryD1Operation: (operation) => retryD1Operation(operation, { sleep: async () => {} }),
     });
-    const db = { prepare() { return { bind() { return { run: async () => {
-      writes++;
-      if (writes === 1) throw new Error("D1 DB is overloaded");
-    } }; } }; } };
+    const db = {
+      prepare() {
+        return {
+          bind() {
+            return {
+              run: async () => {
+                writes++;
+                if (writes === 1) throw new Error("D1 DB is overloaded");
+              },
+            };
+          },
+        };
+      },
+    };
     const saved = await publish(db, "key", {}, "2026-11-21", { retryOverload: scheduled });
     assert.equal(saved, scheduled);
     assert.equal(writes, scheduled ? 2 : 1);

@@ -1,0 +1,294 @@
+{
+  "events": [
+    "archive_refresh_completed",
+    "archive_refresh_started",
+    "collection_failed",
+    "container_failed",
+    "container_fetch_completed",
+    "container_fetch_failed",
+    "container_started",
+    "container_stopped",
+    "dependency_failed",
+    "dependency_retry",
+    "health_check_failed",
+    "ingestion_unhealthy",
+    "job_failed",
+    "logging_event_rejected",
+    "maintenance_step_failed",
+    "process_log",
+    "request_failed",
+    "request_timing",
+    "sheet_request_failed",
+    "summary_publication_failed",
+    "unknown_cron",
+    "unstructured_log",
+    "usage_read_failed",
+    "usage_write_failed"
+  ],
+  "numeric_fields": [
+    "attempt",
+    "consecutive_failures",
+    "delay_ms",
+    "duration_ms",
+    "error_count",
+    "processed_count",
+    "snapshot_age_minutes"
+  ],
+  "boolean_fields": [
+    "has_coordinates",
+    "has_query"
+  ],
+  "enum_fields": {
+    "route": [
+      "about",
+      "autocomplete",
+      "blocked",
+      "collect",
+      "collect_aip",
+      "collect_bis",
+      "collect_changed",
+      "collect_disclosures",
+      "container",
+      "cost_health",
+      "cron_disclosures",
+      "cron_disclosures_batch",
+      "cron_disclosures_parse_source",
+      "cron_hydro",
+      "cron_hydro_durable_fetch",
+      "debug_timing_search",
+      "durable_history_nearby",
+      "durable_hydro",
+      "durable_nearby",
+      "durable_runtime",
+      "durable_status",
+      "favicon_alias",
+      "healthz",
+      "humans_txt",
+      "index",
+      "ingestion_health",
+      "internal_disclosure_source_file",
+      "internal_disclosures_export",
+      "internal_raw_snapshot",
+      "leaflet_css_tombstone",
+      "leaflet_js_tombstone",
+      "llms_txt",
+      "map_context_geometries",
+      "map_layer",
+      "robots_txt",
+      "search",
+      "search_location",
+      "search_map_alias",
+      "security_txt_alias",
+      "service_worker",
+      "sheet",
+      "sitemap_xml",
+      "static",
+      "unmatched",
+      "usage_collection",
+      "usage_evidence",
+      "well_known_security_txt"
+    ],
+    "operation": [
+      "archive_health",
+      "archive_summary",
+      "container_fetch",
+      "container_hydro_sync",
+      "d1_idempotent",
+      "derived_hydro_feed_history",
+      "disclosure_sync",
+      "durable_history",
+      "durable_hydro",
+      "durable_nearby",
+      "durable_runtime",
+      "geocode_cache",
+      "hydro_schedule",
+      "ingestion_health",
+      "listen",
+      "maintenance_schedule",
+      "municipal_archive",
+      "shutdown",
+      "signal",
+      "startup",
+      "usage_evidence",
+      "worker_exit",
+      "worker_start",
+      "worker_timeout"
+    ],
+    "error_type": [
+      "AbortError",
+      "AggregateError",
+      "ConnectionError",
+      "DatabaseError",
+      "Error",
+      "HTTPError",
+      "JSONDecodeError",
+      "OSError",
+      "OperationalError",
+      "RangeError",
+      "ReferenceError",
+      "RuntimeError",
+      "SyntaxError",
+      "TimeoutError",
+      "TypeError",
+      "URIError",
+      "URLError",
+      "ValueError",
+      "exception"
+    ],
+    "error_code": [
+      "aborted",
+      "d1_overloaded",
+      "http_error",
+      "invalid_data",
+      "operation_failed",
+      "timeout"
+    ],
+    "job_name": [
+      "disclosure_archive",
+      "disclosure_sync",
+      "disclosures",
+      "disclosures_batch",
+      "hydro_changed",
+      "maintenance"
+    ],
+    "method": [
+      "DELETE",
+      "GET",
+      "HEAD",
+      "OPTIONS",
+      "PATCH",
+      "POST",
+      "PUT"
+    ],
+    "domain": [
+      "archive",
+      "context",
+      "current",
+      "overview",
+      "planned"
+    ],
+    "scope": [
+      "local",
+      "province"
+    ],
+    "language": [
+      "en",
+      "fr"
+    ],
+    "source": [
+      "aip",
+      "bis"
+    ]
+  },
+  "cases": [
+    {
+      "event": "request_timing",
+      "level": "INFO",
+      "fields": {
+        "route": "index",
+        "method": "GET",
+        "duration_ms": 12.5,
+        "status_code": 200,
+        "request_id": "1234567890abcdef1234567890abcdef",
+        "path": "/private-address-canary",
+        "url": "https://pannes.ca/?q=private-query-canary&lat=45.9876543",
+        "headers": {
+          "Authorization": "Bearer token-canary"
+        },
+        "remote_addr": "203.0.113.71",
+        "latitude": 45.9876543,
+        "message": "private-query-canary\nforged-log"
+      },
+      "expected": {
+        "route": "index",
+        "method": "GET",
+        "duration_ms": 12.5,
+        "status_code": 200,
+        "request_id": "1234567890abcdef1234567890abcdef"
+      }
+    },
+    {
+      "event": "dependency_retry",
+      "level": "WARN",
+      "fields": {
+        "operation": "d1_idempotent",
+        "attempt": 2,
+        "delay_ms": 22000,
+        "error_type": "Error",
+        "error_code": "d1_overloaded",
+        "run_id": 23
+      },
+      "expected": {
+        "operation": "d1_idempotent",
+        "attempt": 2,
+        "delay_ms": 22000,
+        "error_type": "Error",
+        "error_code": "d1_overloaded",
+        "run_id": 23
+      }
+    },
+    {
+      "event": "request_failed",
+      "level": "ERROR",
+      "fields": {
+        "route": "private-query-canary",
+        "request_id": "token-canary",
+        "source": "private-query-canary",
+        "operation": "https://private-query-canary",
+        "error_type": "private-query-canary",
+        "error_code": "token-canary",
+        "status_code": 999,
+        "duration_ms": -1,
+        "run_id": true,
+        "domain": {
+          "label": "private-query-canary"
+        }
+      },
+      "expected": {}
+    },
+    {
+      "event": "private-query-canary",
+      "level": "ERROR",
+      "fields": {
+        "operation": "archive_summary"
+      },
+      "expected": {}
+    },
+    {
+      "event": "archive_refresh_completed",
+      "level": "INFO",
+      "fields": {
+        "source_cursor": "bispoly:20261204153000:123",
+        "error_frames": [
+          "worker.js:14:5",
+          "https://secret.test/?token=token-canary",
+          "private-query-canary:12"
+        ]
+      },
+      "expected": {
+        "source_cursor": "bispoly:20261204153000:123",
+        "error_frames": [
+          "worker.js:14:5"
+        ]
+      }
+    }
+  ],
+  "frame_modules": [
+    "container-proxy.js",
+    "container.js",
+    "d1-retry.js",
+    "db.py",
+    "disclosures.py",
+    "durable_runtime.py",
+    "geocoding.py",
+    "hydro.py",
+    "logging.js",
+    "logging.py",
+    "perf.py",
+    "safe_files.py",
+    "services.py",
+    "usage-evidence.js",
+    "web.py",
+    "worker.js"
+  ]
+}

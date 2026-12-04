@@ -13,6 +13,8 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Changed
 
+- Added versioned, bounded structured operational logs for Python/Worker code and safe Gunicorn/framework output. Excluded visitor IPs, arbitrary paths, searches/coordinates, unrestricted timing keys and raw exception messages; preserved safe operation/status/stack-location diagnostics and existing job history. Prepared Cloudflare query-string redaction with full invocation sampling. Deployment and later correlation/sampling/rotation slices are pending.
+
 - Merged December 4 dependency PRs #71/#72: djlint 1.54.2, MapLibre 6.20.0 with matching vendored assets/cache tokens, and Wrangler 4.171.0 with patched ws development dependencies (npm audit: zero vulnerabilities). Offline browser checks now verify the service worker's effective network state before navigation. All PR checks and local regression/visual checks passed. Production deployment is pending.
 
 - Merged November 29 dependency maintenance: pypdf 7.2.0, djlint 1.54.0, Ruff 0.17.6, MapLibre 6.19.0, Biome 2.6.9, Playwright 1.65.1 and Wrangler 4.168.0. Refreshed vendored MapLibre assets and browser cache tokens. Deployed on November 29 as container version 138; built-image checks, live map/search and production health verification passed.

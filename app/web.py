@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import logging
 import mimetypes
 from datetime import UTC, datetime, timedelta
 from hashlib import sha256
 from pathlib import Path
 from types import SimpleNamespace
 from urllib.parse import quote, urlencode
-from uuid import uuid4
 
 from flask import (
     Flask,
@@ -25,6 +23,8 @@ from flask import (
 from .config import Settings, ensure_directories
 from .db import initialize
 from .i18n import choose_language, t
+from .logging import configure_logging, log_event
+from .logging import request_id as safe_request_id
 from .perf import RequestTimer, current_timer, reset_current_timer, set_current_timer
 from .services import (
     CURRENT_MAP_LAYER_SCOPE,
@@ -108,7 +108,7 @@ def absolute_public_url(settings: Settings, path: str, query: dict[str, str] | N
 
 
 def create_app(settings: Settings | None = None) -> Flask:
-    logging.basicConfig(level=logging.INFO)
+    configure_logging()
     settings = settings or Settings()
     ensure_directories(settings)
     initialize(settings.db_path)
@@ -340,18 +340,16 @@ def create_app(settings: Settings | None = None) -> Flask:
 
     @app.before_request
     def start_request_timer():
-        request_id = (
-            request.headers.get("cf-ray") or request.headers.get("x-request-id") or uuid4().hex
+        request_id = safe_request_id(
+            request.headers.get("x-request-id") or request.headers.get("cf-ray")
         )
         timer = RequestTimer(
             request_id=request_id,
-            route=request.endpoint or "unknown",
+            route=request.endpoint or "unmatched",
             method=request.method,
             path=request.path,
         )
         timer.set("query_string_length", len(request.query_string))
-        timer.set("remote_addr", request.headers.get("cf-connecting-ip") or request.remote_addr)
-        timer.set("cf_colo", request.headers.get("cf-ipcountry"))
         g.perf_token = set_current_timer(timer)
 
     @app.after_request
@@ -401,7 +399,7 @@ def create_app(settings: Settings | None = None) -> Flask:
         # A handled 500 already passes through after_request, which resets the timer.
         if error is not None and token is not None:
             timer = current_timer()
-            timer.log(error=repr(error))
+            timer.log(error=error)
         if token is not None:
             reset_current_timer(token)
             g.perf_token = None
@@ -445,15 +443,17 @@ def create_app(settings: Settings | None = None) -> Flask:
             return build_sheet_context(
                 lang, domain, scope, query, latitude, longitude, accuracy_m, radius_m, has_address
             )
-        except Exception:
-            logging.exception(
-                "sheet_request_failed request_id=%s domain=%s scope=%s lang=%s has_query=%s has_coordinates=%s",
-                current_timer().request_id,
-                domain,
-                scope,
-                lang,
-                bool(query),
-                latitude is not None and longitude is not None,
+        except Exception as error:
+            log_event(
+                "sheet_request_failed",
+                level="ERROR",
+                error=error,
+                request_id=current_timer().request_id,
+                domain=domain,
+                scope=scope,
+                language=lang,
+                has_query=bool(query),
+                has_coordinates=latitude is not None and longitude is not None,
             )
             return sheet_load_error_context(lang)
 
