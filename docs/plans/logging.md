@@ -1,6 +1,6 @@
 # Logging And Operational History Plan
 
-Proposed: 2026-12-04. Status: production settings checked where credentials permit; first format/privacy slice deployed and production-verified December 4. Sampling, full correlation, local rotation and retention/export changes remain pending. No production configuration or data-retention policy was changed. Existing ADRs 0005/0007 remain in force. See [operations](../operations.md), [storage/retention](storage-retention.md) and [active execution state](../../PLANS.md).
+Proposed: 2026-12-04. Status: production settings checked where credentials permit; first format/privacy slice deployed and production-verified December 4. Sampling, full correlation, local rotation and retention/export changes remain pending. Deployment enabled query-string redaction; data-retention and export policies are unchanged. Existing ADRs 0005/0007 remain in force. See [operations](../operations.md), [storage/retention](storage-retention.md) and [active execution state](../../PLANS.md).
 
 ## Implementation progress, December 4
 
