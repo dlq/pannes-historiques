@@ -57,7 +57,7 @@ The interface is one full-bleed MapLibre GL v6 map (OpenFreeMap Liberty vector s
 
 ## Operational Logging
 
-`app/logging.py` and `src/logging.js` own the internal version-1 operational-event contract; shared fixtures guard field/event parity. Python includes safe framework/Gunicorn output; Worker events use structured objects. Events use known routes, bounded timing fields, safe error categories/module-line locations and no raw request/private data. Deployed December 4 from `9097b3b` in container version 139; live Worker events and platform query redaction are verified. See [ADR 0008](adr/0008-safe-structured-operational-logs.md) and the [operations logging guide](operations.md#logging-and-diagnostic-history).
+`app/logging.py` and `src/logging.js` own the internal version-1 operational-event contract; shared fixtures guard field/event parity. Python includes safe framework/Gunicorn output; Worker events use structured objects. Events use known routes, bounded timing fields, safe error categories/module-line locations and no raw request/private data. Deployed December 4 from `456b4f1` in container version 140; live Worker events and platform query redaction are verified. See [ADR 0008](adr/0008-safe-structured-operational-logs.md) and the [operations logging guide](operations.md#logging-and-diagnostic-history).
 
 ## Enforced Module Boundaries
 
