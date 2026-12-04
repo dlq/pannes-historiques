@@ -1,6 +1,6 @@
 # ADR 0008: Use Bounded Structured Operational Logs
 
-- Status: Accepted for implementation; production rollout pending
+- Status: Accepted; deployed 2026-12-04
 - Recorded: 2026-12-04
 
 ## Context
@@ -15,7 +15,7 @@ Configure Python application, Gunicorn and Werkzeug output through the safe form
 
 Sanitize new Worker error-summary strings while retaining existing job result shapes, terminal statuses and the 30-day D1 ledger. Do not rewrite historical rows or source archives. At platform entrypoints, log safe details and propagate a fixed generic failure so uncaught-error metadata does not receive the original message/cause. Keep the internal D1 retry condition and failure behavior.
 
-Prepare Cloudflare query-string redaction in versioned configuration, with head sampling kept at 1. Automatic invocation logging remains enabled for now. Platform metadata and separate security/CDN logs remain outside the application formatter, so the public hosting-log disclosure stays broad. Existing stored logs are not retroactively sanitized.
+Configure Cloudflare query-string redaction in versioned configuration, with head sampling kept at 1. Automatic invocation logging remains enabled for now. Platform metadata and separate security/CDN logs remain outside the application formatter, so the public hosting-log disclosure stays broad. Existing stored logs are not retroactively sanitized.
 
 ## Consequences
 
