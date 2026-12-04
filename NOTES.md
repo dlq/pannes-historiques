@@ -1,7 +1,15 @@
 # Research: Hydro-Québec Historic Outage Data
 
 Date: 2026-04-25
-Last updated: 2026-11-29
+Last updated: 2026-12-04
+
+## Dependency PR repairs and merges, 2026-12-04
+
+- PR #71 merged as `cdb1d12` after all checks passed; it updates djlint to 1.54.2. Its original mobile English offline-recovery failure retained the online title after offline emulation was requested. Forty baseline focused runs did not reproduce it, so the exact original cause remains unproven. The test now probes `/healthz` from the controlling service worker until its actual network state matches the requested offline/online state, then navigates; it also verifies the offline navigation response came from the worker. Existing offline, URL-preservation and recovery assertions remain intact. No runtime service-worker change was needed. Controller readiness alone does not establish the worker's network-emulation state; see [Playwright service workers](https://playwright.dev/docs/service-workers).
+- PR #72 merged as `2c37325` after all checks passed. Its failed Node check exposed locked MapLibre 6.20.0 versus vendored 6.19.0 assets. Copied the locked entry/worker modules and source maps, checked CSS/license parity, updated runtime version references and regenerated browser asset tokens. The branch included #71's repair for combined validation.
+- npm audit also found the development-tool `ws` automatic-pong memory-exhaustion advisory [GHSA-37g9-w4hg-h9qr](https://github.com/advisories/GHSA-37g9-w4hg-h9qr), propagated through Miniflare/Wrangler. Updated Wrangler to 4.171.0, selecting Miniflare 5.20261201.0-beta and ws 8.23.1 through supported upstream dependencies. The final npm audit reports zero vulnerabilities. These npm development packages are not installed in the production Python container.
+- Validation: 40 focused post-repair offline cases, full 94-case desktop/mobile browser suites on both repairs, 244 Python tests, 116 Node tests, npm format/check, explicit recovery-test Biome check and all pre-commit checks passed. Wrangler immutable-existing-image dry-run passed; this checks Worker bundling, not a newly built container. Browser plugin unavailable; regular Playwright additionally checked both titles, MapLibre 6.20.0, four domains, typed-address search/reframing, no browser errors and no horizontal overflow at 1440×1000 and 390×844. All four screenshots were inspected. Logs and screenshots are under `/private/tmp/pannes-dec4-*`.
+- Deployment is pending separate authorization. Production remains November 29's Worker `709b8c51-6fba-49e5-a51a-6542ca9483d1`, container version 138 with MapLibre 6.19.0. The December 4 maintenance did not deploy, migrate or refresh production data.
 
 ## Dependency updates deployed and verified, 2026-11-29
 

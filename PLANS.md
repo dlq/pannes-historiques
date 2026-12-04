@@ -1,7 +1,7 @@
 # Plan: Hydro-Quebec Outage History App
 
 Date: 2026-04-25
-Last updated: 2026-11-29
+Last updated: 2026-12-04
 
 This is the active execution plan. Keep detailed evidence and research notes in `NOTES.md`, completed release history in `CHANGELOG.md`, operational runbooks in `docs/operations.md`, and long maintenance backlogs in `docs/maintenance-backlog.md`.
 
@@ -30,6 +30,9 @@ This is the active execution plan. Keep detailed evidence and research notes in 
 - Address-specific dispute boundary: pannes.ca can show retained observations near an address, not certify service at that residence. Direct certification requests belong with Hydro-Quebec's official past-outage form.
 
 ## Current Local Slice
+
+- [x] Repair and merge dependency PRs #71/#72 with all checks green: djlint 1.54.2, MapLibre 6.20.0 vendor parity, explicit service-worker network-state synchronization in offline tests, and patched Wrangler 4.171.0 tooling. Combined Python, Node, browser, visual and dry-run checks passed; evidence in `NOTES.md`.
+- [ ] Deploy the December 4 dependency updates when authorized, then verify exact live assets, desktop/mobile map/search and ingestion/Archive health. Production still runs November 29's container version 138.
 
 - [x] Merge dependency PRs #66–#69 and the related #70 follow-up. Repaired the MapLibre 6.19.0 vendor mismatch, paired CodeQL actions and added a dedicated update group; all PR checks passed. Details in `NOTES.md`.
 - [x] Deploy the November 29 Python/npm updates: Worker `709b8c51-6fba-49e5-a51a-6542ca9483d1`, container version 138. Built-image startup, exact live assets, both titles, desktop/mobile map/search and production ingestion/Archive health verified; normal daily-summary cursor lag remains advisory.
