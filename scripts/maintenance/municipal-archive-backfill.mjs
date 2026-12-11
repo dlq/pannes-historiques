@@ -4,6 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
+  archiveBinGenerationChanged,
+  BIN_SCHEMA_KEY,
+  rewriteArchiveBinFile,
+  rewriteArchiveBinSql,
+} from "../../src/archive-bin-storage.js";
+import {
   assignPolygonToTerritories,
   compareHydroPolygonIds,
   parseHydroPolygonId,
@@ -30,6 +36,32 @@ if (!["import-admin", "backfill", "status"].includes(mode)) {
     "Usage: node scripts/maintenance/municipal-archive-backfill.mjs [import-admin|backfill|status]",
   );
   process.exit(2);
+}
+
+let binGeneration = "inline-v1";
+async function reloadBinGeneration() {
+  const command = `SELECT state_value FROM municipal_archive_build_state WHERE state_key='${BIN_SCHEMA_KEY}'`;
+  const stdout = execFileSync(
+    "npx",
+    ["wrangler", "d1", "execute", DATABASE, "--remote", "--json", "--command", command],
+    { encoding: "utf8", maxBuffer: 1024 * 1024 },
+  );
+  const row = JSON.parse(stdout)[0]?.results?.[0];
+  binGeneration = row ? row.state_value : "inline-v1";
+  rewriteArchiveBinSql("SELECT 1", binGeneration);
+}
+await reloadBinGeneration();
+async function withBinGenerationRetry(operation) {
+  try {
+    return await operation();
+  } catch (error) {
+    const detail = `${error?.message || error} ${error?.stderr || ""} ${error?.stdout || ""}`;
+    if (!archiveBinGenerationChanged(new Error(detail))) throw error;
+    const previous = binGeneration;
+    await reloadBinGeneration();
+    if (previous === binGeneration) throw error;
+    return operation();
+  }
 }
 
 if (mode === "import-admin") await importAdminTerritories();
@@ -436,27 +468,32 @@ function bboxGeometry(bbox) {
 }
 
 async function d1Query(command) {
-  const stdout = withRetries(() =>
-    execFileSync(
-      "npx",
-      ["wrangler", "d1", "execute", DATABASE, "--remote", "--json", "--command", command],
-      { encoding: "utf8", maxBuffer: 1024 * 1024 * 128 },
-    ),
-  );
-  return JSON.parse(stdout);
+  return withBinGenerationRetry(async () => {
+    const mapped = rewriteArchiveBinSql(command, binGeneration);
+    const stdout = withRetries(() =>
+      execFileSync(
+        "npx",
+        ["wrangler", "d1", "execute", DATABASE, "--remote", "--json", "--command", mapped],
+        { encoding: "utf8", maxBuffer: 1024 * 1024 * 128 },
+      ),
+    );
+    return JSON.parse(stdout);
+  });
 }
 
 async function d1File(sql) {
-  const dir = mkdtempSync(join(tmpdir(), "pannes-municipal-archive-"));
-  const file = join(dir, "batch.sql");
-  writeFileSync(file, sql);
-  withRetries(() =>
-    execFileSync("npx", ["wrangler", "d1", "execute", DATABASE, "--remote", "--file", file], {
-      encoding: "utf8",
-      maxBuffer: 1024 * 1024 * 64,
-      stdio: ["ignore", "pipe", "pipe"],
-    }),
-  );
+  return withBinGenerationRetry(async () => {
+    const dir = mkdtempSync(join(tmpdir(), "pannes-municipal-archive-"));
+    const file = join(dir, "batch.sql");
+    writeFileSync(file, rewriteArchiveBinFile(sql, binGeneration));
+    withRetries(() =>
+      execFileSync("npx", ["wrangler", "d1", "execute", DATABASE, "--remote", "--file", file], {
+        encoding: "utf8",
+        maxBuffer: 1024 * 1024 * 64,
+        stdio: ["ignore", "pipe", "pipe"],
+      }),
+    );
+  });
 }
 
 function withRetries(callback, attempts = 4) {
@@ -466,6 +503,12 @@ function withRetries(callback, attempts = 4) {
       return callback();
     } catch (error) {
       lastError = error;
+      if (
+        archiveBinGenerationChanged(
+          new Error(`${error?.message || error} ${error?.stderr || ""} ${error?.stdout || ""}`),
+        )
+      )
+        throw error;
       if (attempt === attempts) break;
       const waitMs = 1000 * attempt ** 2;
       console.error(`D1 operation failed; retrying in ${waitMs}ms (${attempt}/${attempts})`);

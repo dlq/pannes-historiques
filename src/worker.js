@@ -5,6 +5,7 @@ import { httpError, logEvent, safeErrorSummary } from "./logging.js";
 export { ContainerProxy } from "@cloudflare/containers";
 export { PannesContainer } from "./container.js";
 
+import { archiveBinDatabase } from "./archive-bin-storage.js";
 import { archiveHealthCutoffs, summarizeArchiveCompleteness } from "./archive-health.js";
 import {
   archiveSummaryFreshnessProblem,
@@ -96,9 +97,10 @@ async function handleFetch(request, env) {
   }
   const route = workerRouteForPath(url.pathname);
   if (route === "blocked") return new Response("Not found", { status: 404 });
+  if (route === "ingestion_health") env = { ...env, DB: await archiveBinDatabase(env.DB) };
   if (route === "cost_health") {
     if (!operationalRequest(request, env)) return new Response("Not found", { status: 404 });
-    return costHealthResponse(env);
+    return costHealthResponse({ ...env, DB: await archiveBinDatabase(env.DB) });
   }
   if (route === "usage_evidence") {
     return usageEvidenceResponse(env.DB, { authorized: operationalRequest(request, env) });
@@ -110,7 +112,7 @@ async function handleFetch(request, env) {
     if (!operationalRequest(request, env)) {
       return new Response("Not found", { status: 404 });
     }
-    return durableStatusResponse(env);
+    return durableStatusResponse({ ...env, DB: await archiveBinDatabase(env.DB) });
   }
   if (route === "durable_nearby") return durableNearbyResponse(request, env);
   if (route === "durable_history_nearby") return durableHistoryNearbyResponse(request, env);
@@ -139,9 +141,11 @@ function lowCostContainerResponse() {
 }
 
 async function runHydroSchedule(env) {
+  env = { ...env, DB: await archiveBinDatabase(env.DB) };
   const started = new Date().toISOString();
   const run = await recordRunStarted(env.DB, "hydro_changed", started);
   const summary = {
+    archive_bin_schema: env.DB.archiveBinGeneration,
     d1: null,
     container: null,
     municipal_archive: null,
@@ -200,6 +204,7 @@ async function runHydroSchedule(env) {
 }
 
 async function runMaintenanceSchedule(env) {
+  env = { ...env, DB: await archiveBinDatabase(env.DB) };
   const started = new Date().toISOString();
   const run = await recordRunStarted(env.DB, "maintenance", started);
   const summary = {
@@ -1726,6 +1731,7 @@ async function durableRuntimeResponse(request, env) {
   ) {
     return jsonResponse({ error: "not found" }, { status: 404 });
   }
+  env = { ...env, DB: await archiveBinDatabase(env.DB) };
   if (suffix === "/geocode-cache") return runtimeGeocodeCacheResponse(request, env, url);
   if (suffix === "/address" && request.method === "POST")
     return runtimeAddressResponse(request, env);

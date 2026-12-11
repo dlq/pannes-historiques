@@ -89,6 +89,7 @@ SQLite fallback and maintenance readers/writers, with replay/index dependencies 
 
 - D1 stores normalized feed versions, current outage rows, planned interruption rows, resolved previous-outage rows, disclosure metadata, municipal archive bins, geometry metadata, and 90 days of identifier-free daily feature/action counts.
 - Shared Hydro geometry uses `hydro_polygon_observations` for every source/version/polygon observation and `hydro_geometry_payloads` for exact immutable GeoJSON/raw-coordinate pairs. The fourteen-column `hydro_polygon_geometries` view and write triggers preserve existing reader/ingestion SQL. See [ADR 0009](adr/0009-shared-hydro-geometry-in-d1.md) and the [staged migration/rollback runbook](../scripts/maintenance/geometry-sharing/README.md). Production cutover status and evidence belong in NOTES/PLANS.
+- Archive bin storage generations are mapped by `src/archive-bin-storage.js` for Worker and maintenance CLI reads/writes. ADR 0010 selects five immutable cold fields in `archive_bin_metadata`, physical indexed hot assignments, guarded publication and current-data rollback. See NOTES/PLANS for rollout status; unprepared legacy writers are incompatible after publication.
 - R2 stores raw Hydro-Quebec feed payloads and raw DAI/access-to-information source files.
 - The container image still includes a baked SQLite snapshot for local-compatible fallback paths. Runtime writes inside the container are ephemeral.
 

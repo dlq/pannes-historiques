@@ -24,3 +24,4 @@ Use an ADR when a decision materially constrains future design, operations, publ
 | [0007](0007-bounded-first-party-usage-evidence.md) | Accepted | Count allowlisted daily interactions without identifiers, raw events, or a public readout. |
 | [0008](0008-safe-structured-operational-logs.md) | Accepted | Emit bounded, allowlisted operational events through existing runtime streams, with private request data excluded. |
 | [0009](0009-shared-hydro-geometry-in-d1.md) | Accepted | Share exact geometry payloads in D1 while preserving all observations and the legacy SQL interface. |
+| [0010](0010-share-cold-archive-bin-metadata.md) | Accepted | Share five exact cold bin fields, retain indexed hot readers and publish a guarded storage generation. |

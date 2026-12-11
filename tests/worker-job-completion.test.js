@@ -11,7 +11,7 @@ function load(name, context) {
   assert.ok(start >= 0);
   const following = source.slice(start + 1).search(/^(?:async )?function /m);
   const declaration = source.slice(start, following < 0 ? undefined : start + 1 + following);
-  return runInNewContext(`${declaration}\n${name}`, context);
+  return runInNewContext(`${declaration}\n${name}`, { archiveBinDatabase: async (db) => db, ...context });
 }
 
 test("changed-source ingestion records completion before a failed runtime publication", async () => {
