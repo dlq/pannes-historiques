@@ -88,6 +88,7 @@ The [archive storage dependency inventory](archive-storage-dependencies.md) maps
 SQLite fallback and maintenance readers/writers, with replay/index dependencies and preservation gates.
 
 - D1 stores normalized feed versions, current outage rows, planned interruption rows, resolved previous-outage rows, disclosure metadata, municipal archive bins, geometry metadata, and 90 days of identifier-free daily feature/action counts.
+- Shared Hydro geometry uses `hydro_polygon_observations` for every source/version/polygon observation and `hydro_geometry_payloads` for exact immutable GeoJSON/raw-coordinate pairs. The fourteen-column `hydro_polygon_geometries` view and write triggers preserve existing reader/ingestion SQL. See [ADR 0009](adr/0009-shared-hydro-geometry-in-d1.md) and the [staged migration/rollback runbook](../scripts/maintenance/geometry-sharing/README.md). Production cutover status and evidence belong in NOTES/PLANS.
 - R2 stores raw Hydro-Quebec feed payloads and raw DAI/access-to-information source files.
 - The container image still includes a baked SQLite snapshot for local-compatible fallback paths. Runtime writes inside the container are ephemeral.
 

@@ -6,6 +6,8 @@ Inventory date: 2026-11-01. Recorded in audit commit `7369073`, including the pr
 not a table-size measurement, query-plan profile, recovery rehearsal or migration approval.
 No production rows, objects, schema, retention policy or schedules were changed for this inventory.
 
+December 11 amendment: [ADR 0009](adr/0009-shared-hydro-geometry-in-d1.md) selects shared exact payloads in D1. The same fourteen-column `hydro_polygon_geometries` SQL interface becomes a view over `hydro_polygon_observations` and `hydro_geometry_payloads`, with write triggers. Existing readers and INSERT OR REPLACE ingestion remain compatible; observations keep all IDs, source/version links, bounds and exact geometry text. Physical source/bounds/cursor indexes move to observations. See [migration/rollback operations](../scripts/maintenance/geometry-sharing/README.md) and NOTES for cutover status. Raw R2 inputs, bins, resolved events and the separate baked SQLite schema are unchanged.
+
 ## Production Flow
 
 ```mermaid

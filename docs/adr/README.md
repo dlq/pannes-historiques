@@ -23,3 +23,4 @@ Use an ADR when a decision materially constrains future design, operations, publ
 | [0006](0006-use-regional-components-not-a-hydro-score.md) | Accepted | Show normalized regional components and local observations without manufacturing a Hydro Score. |
 | [0007](0007-bounded-first-party-usage-evidence.md) | Accepted | Count allowlisted daily interactions without identifiers, raw events, or a public readout. |
 | [0008](0008-safe-structured-operational-logs.md) | Accepted | Emit bounded, allowlisted operational events through existing runtime streams, with private request data excluded. |
+| [0009](0009-shared-hydro-geometry-in-d1.md) | Accepted | Share exact geometry payloads in D1 while preserving all observations and the legacy SQL interface. |
