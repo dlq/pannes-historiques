@@ -202,11 +202,63 @@ def verify(db, *, immutable_only=False, chunk=10000):
     return counts
 
 
+def pack_indexes(db, *, cooldown=11):
+    """Bulk-build shadow reader indexes before publication to avoid insertion bloat."""
+    state = db.rows(f"SELECT * FROM {CONTROL}")[0]
+    if state["phase"] == "ready":
+        return
+    if (
+        state["phase"] not in ("copying", "indexing")
+        or state["copied_through"] != state["high_water"]
+    ):
+        raise ValueError("Complete the shadow copy before building reader indexes")
+    columns = db.rows(f"PRAGMA table_info({CONTROL})")
+    if not any(row["name"] == "index_progress" for row in columns):
+        db.batch([f"ALTER TABLE {CONTROL} ADD COLUMN index_progress INTEGER NOT NULL DEFAULT 0"])
+    db.batch([f"UPDATE {CONTROL} SET phase='indexing'"])
+    definitions = [
+        item
+        for item in json.loads(state["legacy_indexes"])
+        if item["name"].endswith(
+            ("_territory", "_assignment_polygon", "_source_cursor", "_largest", "_latest_dedupe")
+        )
+    ]
+    for position, item in enumerate(definitions, 1):
+        current = db.rows(f"SELECT index_progress FROM {CONTROL}")[0]["index_progress"]
+        if current >= position:
+            continue
+        name = item["name"].replace(LEGACY, SHARED)
+        db.batch([f"DROP INDEX IF EXISTS {name}"])
+        try:
+            result = db.batch(
+                [
+                    item["sql"].replace(LEGACY, SHARED),
+                    f"UPDATE {CONTROL} SET index_progress={position}",
+                ]
+            )
+        except (RuntimeError, TimeoutError):
+            if db.rows(f"SELECT index_progress FROM {CONTROL}")[0]["index_progress"] < position:
+                raise
+            result = []
+        print(
+            json.dumps(
+                {
+                    "bulk_index": name,
+                    "completed": position,
+                    "size_after": result[-1].get("meta", {}).get("size_after") if result else None,
+                }
+            ),
+            flush=True,
+        )
+        time.sleep(cooldown)
+    db.batch([f"UPDATE {CONTROL} SET phase='ready'"])
+
+
 def publish(db):
     verify(db)
     db.batch(
         [
-            f"UPDATE {CONTROL} SET guard=CASE WHEN phase='copying' AND copied_through=high_water THEN 1 ELSE 0 END",
+            f"UPDATE {CONTROL} SET guard=CASE WHEN phase='ready' AND copied_through=high_water THEN 1 ELSE 0 END",
             generation_sql("shared-v1"),
             f"UPDATE {CONTROL} SET phase='shared'",
         ]
@@ -218,6 +270,7 @@ def drain(db, table: str, *, chunk=1000, pause=0.2):
         # One bounded delete transaction, followed by a tiny emptiness check.
         result = db.batch(
             [
+                f"UPDATE {CONTROL} SET guard=CASE WHEN phase='reclaiming' THEN 1 ELSE 0 END",
                 f"DELETE FROM {table} WHERE rowid IN (SELECT rowid FROM {table} ORDER BY rowid LIMIT {chunk})",
                 f"SELECT EXISTS(SELECT 1 FROM {table}) AS remaining",
             ]
@@ -250,7 +303,13 @@ def reclaim(db, *, chunk=1000, pause=0.2):
     elif phase != "reclaiming":
         raise ValueError("Cannot reclaim in this phase")
     drain(db, LEGACY, chunk=chunk, pause=pause)
-    db.batch([f"DROP TABLE {LEGACY}", f"UPDATE {CONTROL} SET phase='reclaimed'"])
+    db.batch(
+        [
+            f"UPDATE {CONTROL} SET guard=CASE WHEN phase='reclaiming' THEN 1 ELSE 0 END",
+            f"DROP TABLE {LEGACY}",
+            f"UPDATE {CONTROL} SET phase='reclaimed'",
+        ]
+    )
 
 
 def rollback_start(db):
@@ -321,6 +380,7 @@ def main():
         choices=[
             "stage",
             "copy",
+            "indexes",
             "verify",
             "publish",
             "reclaim",
@@ -337,6 +397,8 @@ def main():
         stage(db)
     elif args.action == "copy":
         copy(db, chunk=args.chunk, pause=args.pause)
+    elif args.action == "indexes":
+        pack_indexes(db)
     elif args.action == "verify":
         verify(db, chunk=args.chunk)
     elif args.action == "publish":

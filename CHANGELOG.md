@@ -15,6 +15,8 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Changed
 
+- Shared exact historical geometry payloads and five-field Archive-bin metadata in D1, preserving every original observation/assignment and raw provenance. Removed two overlapping bin indexes. Added generation-aware Worker/maintenance writers, bounded migration/reclamation and current-data rollback with verified restore/recovery procedures (ADRs 0009/0010).
+
 - Added versioned, bounded structured operational logs for Python/Worker code and safe Gunicorn/framework output. Excluded visitor IPs, arbitrary paths, searches/coordinates, unrestricted timing keys and raw exception messages; preserved safe operation/status/stack-location diagnostics and existing job history. Prepared Cloudflare query-string redaction with full invocation sampling. Deployed on December 4 from `456b4f1` as Worker `0e90bb72-7759-4c20-b674-a03596f15d2b`, container version 140; built-image, live log/privacy, map/search and health checks passed. Full correlation/sampling/rotation remain later slices.
 
 - Merged December 4 dependency PRs #71/#72: djlint 1.54.2, MapLibre 6.20.0 with matching vendored assets/cache tokens, and Wrangler 4.171.0 with patched ws development dependencies (npm audit: zero vulnerabilities). Offline browser checks now verify the service worker's effective network state before navigation. All PR checks and local regression/visual checks passed; deployed with the December 4 logging release in container version 140.
