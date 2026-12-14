@@ -1,7 +1,15 @@
 # Research: Hydro-Québec Historic Outage Data
 
 Date: 2026-04-25
-Last updated: 2026-12-11
+Last updated: 2026-12-14
+
+## Dependency maintenance, 2026-12-14
+
+- Authorized scope: merge all open dependency PRs (#73, #76, #77 and #78); no production deployment requested. Updates include filelock 4.3.0, actions/setup-node 7.2.0, pypdf 7.3.1, djlint 1.54.8, geopandas 1.2.1, Ruff 0.17.7, fflate 0.8.4, MapLibre 6.22.0, Biome 2.6.10, Playwright 1.66.0 and Wrangler 4.173.1. Existing override policy and archive storage are unchanged.
+- #77 initially failed only the mobile regional-detail browser case: panel stayed hidden. That scenario passed 24 repeated local runs; the full 94-case suite and fresh PR CI passed after merging current main. No underlying cause was established and no speculative UI change was made. Keep the original failure as a possible intermittent interaction to investigate if it recurs.
+- #78 failed the vendored MapLibre parity guard: the dependency was 6.22.0 but the browser entry, worker, source maps, stylesheet and version references were 6.20.0. Copied the five exact locked-package assets, retained its matching license and regenerated shared asset cache tokens. Node parity tests pass; do not weaken the guard when future Dependabot updates require this synchronization.
+- GitHub security verification after the filelock merge: zero open Dependabot alerts (previously 30 filelock findings) and zero open CodeQL alerts.
+- Validation before the final combined check: 279 Python tests, 133 Node tests, all 94 desktop/mobile browser cases, Ruff/djlint/Biome checks and no npm audit vulnerabilities. Additional local inspection at 1440×1000 and 390×844 passed map initialization, all four domains and address-search reframing with no page errors or horizontal overflow; screenshots/logs are under `/private/tmp/pannes-deps-dec14-visual/`. Production remains the December 11 Worker and container 140 until a separately authorized deployment.
 
 ## Coordinated five-field bin rollout, 2026-12-11
 

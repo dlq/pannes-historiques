@@ -1,7 +1,7 @@
 # Plan: Hydro-Quebec Outage History App
 
 Date: 2026-04-25
-Last updated: 2026-12-11
+Last updated: 2026-12-14
 
 This is the active execution plan. Keep detailed evidence and research notes in `NOTES.md`, completed release history in `CHANGELOG.md`, operational runbooks in `docs/operations.md`, and long maintenance backlogs in `docs/maintenance-backlog.md`.
 
@@ -30,6 +30,9 @@ This is the active execution plan. Keep detailed evidence and research notes in 
 - Address-specific dispute boundary: pannes.ca can show retained observations near an address, not certify service at that residence. Direct certification requests belong with Hydro-Quebec's official past-outage form.
 
 ## Current Local Slice
+
+- [x] Refresh December 14 dependencies (#73/#76/#77/#78) and repair the MapLibre 6.22.0 vendor/cache mismatch. The initial #77 mobile detail failure did not recur in 24 repeats, the full local browser suite or fresh PR CI. Python/Node/browser and desktop/mobile map/search inspection pass; details in NOTES.
+- [ ] Deploy the December 14 dependency updates when explicitly requested; production remains the December 11 Worker with container 140.
 
 - [x] Migrate production to shared D1 geometry without losing archive information (ADR 0009); branch `storage-retention-dec11`. Private backup/restore, disposable D1 compatibility/export-restore, full-checkpoint rollback including new writes, exhaustive production parity and successful real ingestion passed. Production now retains 2,800,564 observations referencing 56,528 exact payloads. D1 fell from 4,727,275,520 to 2,428,571,648 bytes (48.6%); public Archive payload unchanged and health good. Large duplicate-table removal returned a storage reset/timeout but committed; state/schema/size were reconciled without repeating deletion. Maintenance tools, regression coverage and operating docs accompany the production schema change; runtime code is unchanged.
 - [x] Audit archive-bin indexes and prototype exact metadata sharing on `bin-storage-audit`, without production changes. All 22 query cases, full 1,220,337-row parity, index restoration and both full rollback rehearsals (including new writes) pass; disposable synthetic D1 checks pass and databases were deleted. Index candidates save 85.9 MB locally; combined cold-field sharing saves 141.1 MB and preserves reader SQL in isolation, versus 180.4 MB for sharing all labels. See [bin audit/prototype](docs/plans/archive-bin-storage.md).

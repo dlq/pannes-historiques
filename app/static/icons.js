@@ -1,6 +1,6 @@
-import { escapeHtml } from "./ui-format.js?v=de40a19d6485";
+import { escapeHtml } from "./ui-format.js?v=e8fd6590839f";
 
-const ICON_SPRITE_URL = "/static/icons.svg?v=de40a19d6485";
+const ICON_SPRITE_URL = "/static/icons.svg?v=e8fd6590839f";
 
 export function phIcon(name, className = "") {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");

@@ -20,14 +20,14 @@
     "test:e2e:mobile": "playwright test --project=mobile-chromium"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.9",
+    "@biomejs/biome": "^2.6.10",
     "@cloudflare/containers": "^0.3.7",
-    "@playwright/test": "^1.65.1",
-    "wrangler": "^4.171.0"
+    "@playwright/test": "^1.66.0",
+    "wrangler": "^4.173.1"
   },
   "dependencies": {
-    "fflate": "^0.8.3",
-    "maplibre-gl": "^6.20.0",
+    "fflate": "^0.8.4",
+    "maplibre-gl": "^6.22.0",
     "topojson-client": "^3.1.0",
     "topojson-server": "^3.0.1",
     "topojson-simplify": "^3.0.3"

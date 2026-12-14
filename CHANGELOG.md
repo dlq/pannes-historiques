@@ -15,6 +15,8 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Changed
 
+- Updated December 14 dependencies: filelock 4.3.0, setup-node 7.2.0, pypdf 7.3.1, djlint 1.54.8, geopandas 1.2.1, Ruff 0.17.7, fflate 0.8.4, MapLibre 6.22.0, Biome 2.6.10, Playwright 1.66.0 and Wrangler 4.173.1. Refreshed matching vendored map assets and browser cache tokens; deployment remains pending.
+
 - Shared exact historical geometry payloads and five-field Archive-bin metadata in D1, preserving every original observation/assignment and raw provenance. Removed two overlapping bin indexes. Added generation-aware Worker/maintenance writers, bounded migration/reclamation and current-data rollback with verified restore/recovery procedures (ADRs 0009/0010).
 
 - Added versioned, bounded structured operational logs for Python/Worker code and safe Gunicorn/framework output. Excluded visitor IPs, arbitrary paths, searches/coordinates, unrestricted timing keys and raw exception messages; preserved safe operation/status/stack-location diagnostics and existing job history. Prepared Cloudflare query-string redaction with full invocation sampling. Deployed on December 4 from `456b4f1` as Worker `0e90bb72-7759-4c20-b674-a03596f15d2b`, container version 140; built-image, live log/privacy, map/search and health checks passed. Full correlation/sampling/rotation remain later slices.
