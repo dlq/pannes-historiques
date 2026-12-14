@@ -1,5 +1,5 @@
-import { formatRelativeTime } from "./ui-format.js?v=de40a19d6485";
-import { recordUsage } from "./usage-evidence.js?v=de40a19d6485";
+import { formatRelativeTime } from "./ui-format.js?v=e8fd6590839f";
+import { recordUsage } from "./usage-evidence.js?v=e8fd6590839f";
 
 let autocompleteTimer = null;
 

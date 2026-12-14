@@ -4,14 +4,14 @@ import {
   requestMapFocus,
   updateMapAddress,
   updateMapLayerItems,
-} from "./map-events.js?v=de40a19d6485";
-import { mapLayerForKind } from "./map-utils.js?v=de40a19d6485";
+} from "./map-events.js?v=e8fd6590839f";
+import { mapLayerForKind } from "./map-utils.js?v=e8fd6590839f";
 import {
   attachAddressAutocomplete,
   attachComparisonTray,
   hydrateTimeLabels,
   updateSearchUrl,
-} from "./search.js?v=de40a19d6485";
+} from "./search.js?v=e8fd6590839f";
 import {
   escapeHtml,
   formatDistanceKm,
@@ -19,8 +19,8 @@ import {
   formatPreviousTimeParts,
   hasDistanceValue,
   label,
-} from "./ui-format.js?v=de40a19d6485";
-import { recordUsage } from "./usage-evidence.js?v=de40a19d6485";
+} from "./ui-format.js?v=e8fd6590839f";
+import { recordUsage } from "./usage-evidence.js?v=e8fd6590839f";
 
 const DETENTS = ["peek", "half", "full"];
 // The sheet height transition in app.css runs 280ms; wait slightly longer

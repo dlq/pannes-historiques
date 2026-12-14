@@ -1,10 +1,10 @@
-import { DaiDetailPanel } from "./detail-panels.js?v=de40a19d6485";
+import { DaiDetailPanel } from "./detail-panels.js?v=e8fd6590839f";
 import {
   registerServiceWorker,
   reloadOnHistoryNavigation,
   restoreSearchInputFromUrl,
-} from "./search.js?v=de40a19d6485";
-import { initSheet } from "./sheet.js?v=de40a19d6485";
+} from "./search.js?v=e8fd6590839f";
+import { initSheet } from "./sheet.js?v=e8fd6590839f";
 
 const ASSET_VERSION = new URL(import.meta.url).searchParams.get("v") || "";
 
