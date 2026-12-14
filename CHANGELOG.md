@@ -15,7 +15,7 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Changed
 
-- Updated December 14 dependencies: filelock 4.3.0, setup-node 7.2.0, pypdf 7.3.1, djlint 1.54.8, geopandas 1.2.1, Ruff 0.17.7, fflate 0.8.4, MapLibre 6.22.0, Biome 2.6.10, Playwright 1.66.0 and Wrangler 4.173.1. Refreshed matching vendored map assets and browser cache tokens; deployment remains pending.
+- Updated December 14 dependencies: filelock 4.3.0, setup-node 7.2.0, pypdf 7.3.1, djlint 1.54.8, geopandas 1.2.1, Ruff 0.17.7, fflate 0.8.4, MapLibre 6.22.0, Biome 2.6.10, Playwright 1.66.0 and Wrangler 4.173.1. Refreshed matching vendored map assets and browser cache tokens. Deployed December 14 from `0054d17` as Worker `d43e8131`, container 141; built-image, live asset, bilingual map/search and health verification passed.
 
 - Shared exact historical geometry payloads and five-field Archive-bin metadata in D1, preserving every original observation/assignment and raw provenance. Removed two overlapping bin indexes. Added generation-aware Worker/maintenance writers, bounded migration/reclamation and current-data rollback with verified restore/recovery procedures (ADRs 0009/0010).
 
