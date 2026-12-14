@@ -1,6 +1,6 @@
 # Current Snapshot
 
-Last updated: 2026-12-11
+Last updated: 2026-12-14
 
 Read this first for quick orientation. Use `PLANS.md` for the active roadmap, `docs/architecture.md` for runtime boundaries, `docs/cost-containment.md` for cost strategy, and `CHANGELOG.md` for completed release history.
 
@@ -9,6 +9,7 @@ Read this first for quick orientation. Use `PLANS.md` for the active roadmap, `d
 - Shipped release and package version: `v0.4.9`, tagged 2026-11-13. The tag includes release documentation for the deployed application.
 - Latest production deployment: Worker source `dadc5af`, deployed 2026-12-11 as `74739493-cb51-4d9d-ba8c-b9895db08e88` at 100%, with coordinated shared Archive-bin generation support. Container version 140 and its immutable image `sha256:80a29f0649c43d363bf1eeb623f21cdde3d8c6651d2bdaf819d69e88ec60bed5` are unchanged from December 4 (pypdf 7.2.0, MapLibre 6.20.0 and structured/redacted logging). Quality, CodeQL and Browser checks passed before rollout. Shared-generation scheduled ingestion and unchanged public Archive response are verified; normal within-interval cursor lag remains advisory.
 - December 11 lossless D1 geometry/bin sharing is complete (ADRs 0009/0010). D1 is 2,200,326,144 bytes; bins use `shared-v1` with 1,221,221 assignments / 1,259 immutable metadata tuples at verification. Exact parity, private restore/current-data rollback and scheduled ingestion pass; public Archive content is unchanged. Live growth remains to be measured.
+- December 14 dependency maintenance includes filelock 4.3.0, pypdf 7.3.1 and matching MapLibre 6.22.0 assets, with Python/Node/browser validation and desktop/mobile map/search inspection. These updates await deployment; the production image/version above remains current.
 - December 4 PRs #71/#72 and the logging/privacy changes are deployed. Repository tooling includes djlint 1.54.2 and Wrangler 4.171.0; MapLibre 6.20.0 has matching vendored assets. npm audit reports zero vulnerabilities. Full correlation, ordinary-success sampling and optional local capture rotation remain planned.
 - Do not treat a merge to `main` as proof of production deployment; record deployment evidence in `PLANS.md` and `CHANGELOG.md`.
 - Current development direction: the `v0.4.9` identifier-free daily feature/action evidence is deployed, with 90-day retention, a private readout, migration `0012`, and the shared interaction-endpoint edge rule active. The eight-week usage decision is recorded in NOTES.md: continue existing bounded collection without analytics expansion. The post-release archive cursor query optimization is deployed and awaits a 24-hour D1 read comparison. `v0.4.8` completed the authenticated cost decision, container-runtime retirement, archive cursor health guard, and autocomplete edge protection.
