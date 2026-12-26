@@ -132,6 +132,12 @@ def adapt_read(sql: str, fields: list[str]) -> str:
     referenced = [field for field in fields if re.search(rf"\b{field}\b", sql)]
     if not referenced:
         return sql
+    # Ranked territory readers now aggregate before joining display geometry.
+    # Adapt only that inner bin reader; outer b labels are already projected.
+    ranked = re.search(r"FROM \((.*?)\n\s*\) b\s+LEFT JOIN admin_territories", sql, re.S)
+    if ranked:
+        inner = adapt_read(ranked.group(1), fields)
+        return sql[: ranked.start(1)] + inner + sql[ranked.end(1) :]
     # Only the outer b row needs labels; keep the correlated newer lookup and
     # explicit latest_dedupe hint on their physical indexed assignment table.
     pattern = rf"\bFROM\s+{TABLE}\s+(?:AS\s+)?b\b(?:\s+INDEXED\s+BY\s+\w+)?"

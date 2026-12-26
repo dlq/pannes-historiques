@@ -235,7 +235,8 @@ test("orders Hydro polygon ids by source version and numeric polygon index", () 
 test("archive territory summary ranks by retained outages, not recency", () => {
   const source = readFileSync(new URL("../src/worker.js", import.meta.url), "utf8");
   const query = source.slice(
-    source.indexOf("FROM previous_outage_territory_bins b\n      LEFT JOIN admin_territories"),
+    source.indexOf("async function buildMunicipalArchiveSummary("),
+    source.indexOf("function municipalArchiveTerritoryRow("),
   );
   const order = query.slice(query.indexOf("ORDER BY"), query.indexOf("LIMIT 50"));
   // Ordering by latest_start_time selected the 50 most recently active

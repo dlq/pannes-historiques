@@ -102,3 +102,107 @@ def test_archive_windows_preserve_boundaries_nulls_and_primary_only_counts():
         60,
         130,
     ]
+
+
+def test_territory_ranking_preserves_legacy_values_before_geometry_join():
+    db = archive_db()
+    db.execute("ALTER TABLE previous_outage_territory_bins ADD COLUMN designation TEXT")
+    db.executescript("""
+        CREATE TABLE admin_territories (
+          territory_id TEXT PRIMARY KEY, centroid_lon REAL, centroid_lat REAL,
+          bbox_min_lon REAL, bbox_min_lat REAL, bbox_max_lon REAL, bbox_max_lat REAL,
+          display_geometry_geojson TEXT
+        );
+    """)
+    for i in range(65):
+        territory = f"town-{i:02d}"
+        if i != 20:  # Missing context must retain the ranked territory through LEFT JOIN.
+            db.execute(
+                "INSERT INTO admin_territories VALUES (?,?,?,?,?,?,?,?)",
+                (territory, i, i + 0.5, i, i, i + 1, i + 1, "[" + "0," * 10000 + "0]"),
+            )
+        for j in range(30):
+            stamp = f"2026-11-{j + 1:02d} 10:00:00"
+            db.execute(
+                "INSERT INTO previous_outage_territory_bins VALUES (?,?,?,?,?,?,?,?,?,?)",
+                (
+                    "primary",
+                    territory,
+                    f"Historical {i}-{j}",
+                    f"p-{i}-{j}",
+                    i + 1,
+                    100 + i + j,
+                    stamp,
+                    stamp,
+                    stamp,
+                    f"Type {j}",
+                ),
+            )
+    for row in [
+        (
+            "primary",
+            "town-20",
+            "Latest label",
+            "special",
+            None,
+            None,
+            None,
+            "2026-12-01",
+            "2026-12-02",
+            None,
+        ),
+        (
+            "primary",
+            "town-21",
+            "Fallback",
+            "fallback",
+            2,
+            10000,
+            None,
+            None,
+            "2026-12-03",
+            "Fallback type",
+        ),
+        (
+            "primary",
+            "old",
+            "Old",
+            "old",
+            1000000,
+            99999,
+            "2020-01-01",
+            None,
+            "2026-12-03",
+            "Old type",
+        ),
+        (
+            "overlap",
+            "town-64",
+            "Overlap",
+            "overlap",
+            1000000,
+            99999,
+            "2026-12-03",
+            None,
+            "2026-12-03",
+            "Overlap type",
+        ),
+    ]:
+        db.execute("INSERT INTO previous_outage_territory_bins VALUES (?,?,?,?,?,?,?,?,?,?)", row)
+    cutoff = ("2025-12-26",)
+    old = Path("tests/fixtures/archive_territory_summary_legacy.sql").read_text()
+    new = query_for("buildMunicipalArchiveSummary")
+    expected = [dict(row) for row in db.execute(old, cutoff)]
+    actual = [dict(row) for row in db.execute(new, cutoff)]
+    assert actual == expected
+    assert len(actual) == 50
+    assert any(
+        row["territory_id"] == "town-20" and row["territory_display_geometry_geojson"] is None
+        for row in actual
+    )
+    plan = [dict(row) for row in db.execute("EXPLAIN QUERY PLAN " + new, cutoff)]
+    # The large geometry join executes outside the grouped/ranked coroutine.
+    join = next(row for row in plan if "SEARCH t " in row["detail"])
+    group = next(row for row in plan if "GROUP BY" in row["detail"])
+    assert join["parent"] == 0 and group["parent"] != 0
+    assert not db.execute(new, ("2030-01-01",)).fetchall()

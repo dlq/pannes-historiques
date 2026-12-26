@@ -1,7 +1,16 @@
 # Research: Hydro-Québec Historic Outage Data
 
 Date: 2026-04-25
-Last updated: 2026-12-14
+Last updated: 2026-12-26
+
+## December 26 dependencies and Archive refresh investigation
+
+- User authorized merging #79/#80, committing/pushing, deploying and verifying health. Both PRs were fully green and merged as `c174f74`; combined main Quality/CodeQL/Browser CI passed. Updates: pypdf 7.4.1, djlint 1.54.9, Ruff 0.17.8, Biome 2.6.11, Playwright 1.66.1 and Wrangler 4.176.0. No MapLibre or application-container source/asset change.
+- Apple container CLI built from the verified December 14 image. Verified all 64 tracked app/input hashes, all ten Linux runtime dependencies, SQLite integrity and identical 119,226,368-byte baked snapshot (same SHA-256 as December 14), plus actual image startup and bilingual titles. Registry upload reused 39 layers, uploaded three small new config/layer blobs and verified digests. Immutable manifest `sha256:2c756bd503f95ea08628a59eb7ad46b7e376104250449b06f4c0f024124154f5`, index `sha256:aed8dd4ef4308154e919836a3e82f00cb7d568fa46ed6c69e6896781dccce11e`. Evidence: `/private/tmp/pannes-deploy-dec26/`.
+- Dry run passed before the authorized dependency rollout: Worker `6adc20b3-2454-4496-b1dd-ac1785e164db`, container 142, one active instance/no failed or scheduling instances. Storage/bindings/schedules remain unchanged. A separate pre-existing Archive fault was discovered before rollout: 15 of 24 maintenance runs failed, all recent failures at `municipal_archive`; summary generated December 25 at 01:43:53Z while source ingestion remained fresh. This prevents treating the cursor warning as merely normal within-interval lag.
+- Read-only execution of the actual summary builder isolated a reproducible D1 HTTP 500/code 7500 in the territory-ranking SQL. Windows, largest and latest reads succeeded. The old plan joins administrative geometry per retained bin before grouping in temporary storage. A metadata-only candidate first aggregates/ranks the compact bin values, then joins geometry for 50 results; D1 completed it in 1,526 ms, reporting 50 ranked territories and 29,776 geometry bytes. The plan proves the join is outside the grouped coroutine; the exact D1 internal-error mechanism is not exposed. Do not claim confirmed disk exhaustion or corrupted data.
+- Automatic review rejected saving candidate production rows/geometry to a temporary file. Used the permitted safer diagnostic instead: only plans, timings, aggregate counts and byte lengths leave D1. No rejected export was performed. Private evidence contains no candidate row/geometry dump.
+- The scoped Worker query repair preserves aggregation, primary-only filtering, year cutoff, ranking, nullable labels and LEFT JOIN behavior. Synthetic SQLite comparison against the exact legacy query covers 65 territories, repeated historical names, null/fallback timestamps, missing geometry, old/overlap exclusions, top-50 ordering and empty future windows. Updated the local all-label prototype adapter for the nested query and the existing ranking guard; no storage migration or archive deletion.
 
 ## Dependency deployment verified, 2026-12-14
 
