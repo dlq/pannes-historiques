@@ -20,10 +20,10 @@
     "test:e2e:mobile": "playwright test --project=mobile-chromium"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.10",
+    "@biomejs/biome": "^2.6.11",
     "@cloudflare/containers": "^0.3.7",
-    "@playwright/test": "^1.66.0",
-    "wrangler": "^4.173.1"
+    "@playwright/test": "^1.66.1",
+    "wrangler": "^4.176.0"
   },
   "dependencies": {
     "fflate": "^0.8.4",
