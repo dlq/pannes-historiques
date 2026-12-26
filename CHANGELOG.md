@@ -8,12 +8,16 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Fixed
 
+- Archive territory summaries now aggregate and rank retained bins before fetching geometry for the top 50. This avoids the repeated-geometry join that produced recurring D1 internal errors and stale summaries. Exact legacy query parity and current-data rebuild verified; deployed December 26 as Worker `bc63067a`.
+
 - Bounded stack-location validation input and regex work in both logging runtimes; CodeQL alert #15 is resolved.
 
 - Archive refresh now combines time-window aggregates into one scan, selects deduplicated latest rows through the existing index and paces heavy reads across D1 resource windows.
 - Scheduled jobs retry transient D1 overload when recording completion and save terminal status before publishing runtime summaries. Hydro ingestion defers full summary rebuilding to maintenance. Summary data and its refresh timestamp publish atomically.
 
 ### Changed
+
+- Merged and deployed PRs #79/#80: pypdf 7.4.1, djlint 1.54.9, Ruff 0.17.8, Biome 2.6.11, Playwright 1.66.1 and Wrangler 4.176.0. Container 142 preserves the embedded database snapshot, app assets and all durable archive data. Combined CI and production verification pass.
 
 - Updated December 14 dependencies: filelock 4.3.0, setup-node 7.2.0, pypdf 7.3.1, djlint 1.54.8, geopandas 1.2.1, Ruff 0.17.7, fflate 0.8.4, MapLibre 6.22.0, Biome 2.6.10, Playwright 1.66.0 and Wrangler 4.173.1. Refreshed matching vendored map assets and browser cache tokens. Deployed December 14 from `0054d17` as Worker `d43e8131`, container 141; built-image, live asset, bilingual map/search and health verification passed.
 
