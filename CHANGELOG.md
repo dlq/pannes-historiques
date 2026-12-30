@@ -17,6 +17,8 @@ Keep active execution state in `PLANS.md` and source/evidence research in `NOTES
 
 ### Changed
 
+- Merged and deployed December 30 PRs #81/#82: pypdf 7.4.2, djlint 1.54.14, MapLibre 6.23.1 with exact matching vendored assets/cache tokens, Biome 2.6.12 and Wrangler 4.177.0. Worker `3c8944ae`, container 143; combined CI, image/database preservation and live desktop/mobile map/search verification pass.
+
 - Merged and deployed PRs #79/#80: pypdf 7.4.1, djlint 1.54.9, Ruff 0.17.8, Biome 2.6.11, Playwright 1.66.1 and Wrangler 4.176.0. Container 142 preserves the embedded database snapshot, app assets and all durable archive data. Combined CI and production verification pass.
 
 - Updated December 14 dependencies: filelock 4.3.0, setup-node 7.2.0, pypdf 7.3.1, djlint 1.54.8, geopandas 1.2.1, Ruff 0.17.7, fflate 0.8.4, MapLibre 6.22.0, Biome 2.6.10, Playwright 1.66.0 and Wrangler 4.173.1. Refreshed matching vendored map assets and browser cache tokens. Deployed December 14 from `0054d17` as Worker `d43e8131`, container 141; built-image, live asset, bilingual map/search and health verification passed.

@@ -1,14 +1,14 @@
 # Plan: Hydro-Quebec Outage History App
 
 Date: 2026-04-25
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
 This is the active execution plan. Keep detailed evidence and research notes in `NOTES.md`, completed release history in `CHANGELOG.md`, operational runbooks in `docs/operations.md`, and long maintenance backlogs in `docs/maintenance-backlog.md`.
 
 ## Current State
 
 - Current shipped release: `v0.4.9`, privacy-preserving product usage evidence, tagged 2026-11-13.
-- Latest production deployment: dependency source `c174f74` plus Archive query repair `c1f6556`, deployed 2026-12-26 as Worker `bc63067a-2d5a-4b34-bc77-0582d31208ad` at 100%. Container version 142 uses verified immutable image `sha256:2c756bd503f95ea08628a59eb7ad46b7e376104250449b06f4c0f024124154f5`, with pypdf 7.4.1 and unchanged MapLibre 6.22.0. Source CI, image files/packages/snapshot, scheduled ingestion, bilingual live maps/search and fresh Archive materialization are verified. Health is good with zero consecutive failures and no warnings at verification; ordinary cursor lag can recur between scheduled summary refreshes. Raw archive data, shared storage, bindings and schedules are preserved.
+- Latest production deployment: merged source `71dd45b` (including MapLibre repair `06dc724`), deployed 2026-12-30 as Worker `3c8944ae-6553-4a0f-8069-9fe918cda0d8` at 100%. Container 143 uses verified immutable image `sha256:1ec47934a35a141b97807eaecf95a37be8a16a839ed8f31efe9fe7b8bb12e963`, with pypdf 7.4.2 and MapLibre 6.23.1. Source CI, all three local test suites, image files/packages/snapshot, exact live assets and desktop/mobile map/search checks pass. Ingestion is fresh with zero consecutive failures; Archive refresh runs automatically and normal within-interval cursor lag remains advisory. Durable archive data, storage generations, bindings and schedules are preserved.
 - Ingestion incident 2026-07-15 to 2026-07-20: scheduled Hydro ingestion failed every 30 minutes for five days while the site returned `200` and served stale data. Cause was the durable collection path storing payload files without registering the `raw_snapshots` row the Worker's `/internal/raw-snapshot` callback resolves through. Fixed and verified: run 3630 completed `ok` and snapshots are current again. Two plausible-but-wrong hypotheses were ruled out by testing rather than by correlation — container ephemerality, and the `v0.4.3` CodeQL path-hardening, whose lookup was exercised directly against a real file and resolves correctly.
 - Monitoring gap this exposed: the only health surface was token-protected and pull-based, so nothing observed the failure. `GET /api/health/ingestion` now returns `503` when ingestion is stale or failing. The `Ingestion health monitor` GitHub Actions workflow probes it hourly.
 - That probe also fails when the served archive summary is missing or contradicts itself, after the Archive report spent months showing a count of municipalities as a count of outages while every health surface reported green. A routine cursor lag between 15-minute ingestion and the bounded summary refresh remains visible as a warning without declaring fresh ingestion unhealthy. This classification is deployed and production-verified.
@@ -31,9 +31,12 @@ This is the active execution plan. Keep detailed evidence and research notes in 
 
 ## Current Local Slice
 
+- [x] Merge #81, repair and merge #82, and deploy December 30 dependencies: Worker `3c8944ae`, container 143. Exact MapLibre vendor/cache parity, all CI/local suites, preserved image/database, live asset and bilingual desktop/mobile map/search verification pass; details in NOTES.
+
 - [x] Merge and deploy December 26 dependency PRs #79/#80 after combined green CI and verified image/snapshot preservation: container 142, initial Worker `6adc20b3`.
 - [x] Repair the pre-existing Archive maintenance failure: aggregate/rank before joining geometry; exact synthetic parity, production metadata probe and all CI pass. Worker `bc63067a` is deployed; operator rebuild published a fresh consistent summary and cleared warnings without changing raw archive data. The next scheduled maintenance run remains a follow-up observation. Evidence in NOTES.
-- [ ] Observe post-repair scheduled maintenance and summary query cost; add a bounded alert for prolonged summary-refresh failure after reviewing its health semantics.
+- [x] Observe post-repair scheduled maintenance: the December 30 check found 24/24 successful maintenance runs in the previous day and a successful automatic Archive refresh.
+- [ ] Review summary query cost and add a bounded alert for prolonged summary-refresh failure after reviewing its health semantics.
 
 - [x] Refresh December 14 dependencies (#73/#76/#77/#78) and repair the MapLibre 6.22.0 vendor/cache mismatch. The initial #77 mobile detail failure did not recur in 24 repeats, the full local browser suite or fresh PR CI. Python/Node/browser and desktop/mobile map/search inspection pass; details in NOTES.
 - [x] Deploy and verify the December 14 dependency updates under explicit authorization: Worker `d43e8131`, container 141. Verified immutable image/runtime versions, preserved snapshot and storage bindings, exact live assets, bilingual pages and desktop/mobile map/search; healthy ingestion with routine cursor advisory. Evidence in NOTES.

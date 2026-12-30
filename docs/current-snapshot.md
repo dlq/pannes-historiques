@@ -1,13 +1,13 @@
 # Current Snapshot
 
-Last updated: 2026-12-26
+Last updated: 2026-12-30
 
 Read this first for quick orientation. Use `PLANS.md` for the active roadmap, `docs/architecture.md` for runtime boundaries, `docs/cost-containment.md` for cost strategy, and `CHANGELOG.md` for completed release history.
 
 ## Version And Deployment
 
 - Shipped release and package version: `v0.4.9`, tagged 2026-11-13. The tag includes release documentation for the deployed application.
-- Latest production deployment: dependency source `c174f74` plus Archive query repair `c1f6556`, deployed 2026-12-26 as Worker `bc63067a-2d5a-4b34-bc77-0582d31208ad` at 100%. Container version 142 uses verified immutable image `sha256:2c756bd503f95ea08628a59eb7ad46b7e376104250449b06f4c0f024124154f5`, with pypdf 7.4.1 and unchanged MapLibre 6.22.0. Source CI, image files/packages/snapshot, scheduled ingestion, bilingual live maps/search and fresh Archive materialization are verified. Health is good with zero consecutive failures and no warnings at verification; ordinary cursor lag can recur between scheduled summary refreshes. Raw archive data, shared storage, bindings and schedules are preserved.
+- Latest production deployment: merged source `71dd45b` (including MapLibre repair `06dc724`), deployed 2026-12-30 as Worker `3c8944ae-6553-4a0f-8069-9fe918cda0d8` at 100%. Container 143 uses verified immutable image `sha256:1ec47934a35a141b97807eaecf95a37be8a16a839ed8f31efe9fe7b8bb12e963`, with pypdf 7.4.2 and MapLibre 6.23.1. Source CI, all three local test suites, image files/packages/snapshot, exact live assets and desktop/mobile map/search checks pass. Ingestion is fresh with zero consecutive failures; Archive refresh runs automatically and normal within-interval cursor lag remains advisory. Durable archive data, storage generations, bindings and schedules are preserved.
 - December 11 lossless D1 geometry/bin sharing is complete (ADRs 0009/0010). D1 is 2,200,326,144 bytes; bins use `shared-v1` with 1,221,221 assignments / 1,259 immutable metadata tuples at verification. Exact parity, private restore/current-data rollback and scheduled ingestion pass; public Archive content is unchanged. Live growth remains to be measured.
 - December 14 dependency maintenance includes filelock 4.3.0, pypdf 7.3.1 and matching MapLibre 6.22.0 assets, with Python/Node/browser validation and desktop/mobile map/search inspection. These updates are deployed in container 141; evidence is in NOTES.
 - December 4 PRs #71/#72 and the logging/privacy changes are deployed. Repository tooling includes djlint 1.54.2 and Wrangler 4.171.0; MapLibre 6.20.0 has matching vendored assets. npm audit reports zero vulnerabilities. Full correlation, ordinary-success sampling and optional local capture rotation remain planned.

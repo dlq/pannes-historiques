@@ -1,7 +1,18 @@
 # Research: Hydro-Québec Historic Outage Data
 
 Date: 2026-04-25
-Last updated: 2026-12-26
+Last updated: 2026-12-30
+
+## December 30 dependency deployment
+
+- Authorized merge/repair/deploy: #81 updates pypdf to 7.4.2 and djlint to 1.54.14; #82 updates MapLibre to 6.23.1, Biome to 2.6.12 and Wrangler to 4.177.0. #82's only failing check was the package/vendor mismatch. Copied all five exact locked-package map assets, retained its matching license and regenerated shared browser cache tokens. Repair `06dc724` passed all PR checks; both PRs merged into `71dd45b`, whose Quality/CodeQL/Browser checks also passed before rollout. The merged runtime tree exactly matches the image build source.
+- Local validation: 280 Python tests, 133 Node tests, all 94 desktop/mobile browser cases, npm format/check and all pre-commit checks pass. npm audit reports zero vulnerabilities. No open PRs, CodeQL alerts or Dependabot security alerts remain at verification.
+- Local image cache had been cleared. Restored the exact existing production image from its private registry using temporary credentials only in process memory; verified every config/layer digest before importing into Apple container CLI. Built Linux amd64 from that verified base. Verified all 64 tracked app/input hashes, every one of the ten Linux runtime dependencies against the lock (pypdf 7.4.2), fresh-image SQLite integrity, image startup and both language titles. Baked SQLite remains 119,226,368 bytes, SHA-256 `3c95797eeb037c043e1e77196d809da03155bb883486b4a7a7be16bc5711bb2c`.
+- Registry upload reused 42 existing layers and uploaded four small configuration/layer blobs through bounded digest-verified HTTP/2 requests. Immutable amd64 manifest `sha256:1ec47934a35a141b97807eaecf95a37be8a16a839ed8f31efe9fe7b8bb12e963`; OCI index `sha256:79939251a5cef9845f7e219ccac03869b866625cf0b1c13ab7747012e29051e3`. Image/verification evidence remains private under `/private/tmp/pannes-deploy-dec30/`.
+- Wrangler immutable-image dry run passed before authorized immediate rollout. Worker `3c8944ae-6553-4a0f-8069-9fe918cda0d8` serves 100%, and container 143 selects the verified digest with one active instance, no failed/starting/scheduling instances and no reported errors. Warmup probes stayed 200 while two initial asset reads still matched the outgoing image; the third matched the new source. Storage bindings, instance name and schedules are unchanged; no D1 migration or raw archive deletion.
+- Production verification: all eleven changed static assets match committed source byte for byte; FR/EN pages and liveness return 200. Public Archive JSON exactly matches the pre-deploy materialization generated December 29 at 19:44:18Z. Recent 24-hour maintenance has 24 successful runs, including automatic daily refresh; the Archive repair remains deployed. Fresh ingestion reports zero consecutive failures/empty problems with the normal within-interval cursor advisory.
+- Live inspection at 1440×1000 and 390×844 verifies MapLibre rendering, all four domains, address-search reframing and bilingual titles, with no page/console/HTTP errors or horizontal overflow. Operator usage telemetry was blocked. Screenshots and reports are in the private release directory. The known nonblocking legacy scheduling deprecation remains a separate migration task.
+- First post-deploy scheduled ingestion, run 19672, completed `ok` from `2026-12-30T15:07:26.986Z` to `15:08:38.273Z`: 277 polygons, 582 assignments, no errors and no remaining backfill. A first mobile screenshot captured overlays before basemap tiles finished painting; the final capture waits for loaded style/tiles and completed rendering, and passes without errors. No UI/code repair was needed beyond the vendored-asset update.
 
 ## December 26 dependencies and Archive refresh investigation
 
