@@ -4,8 +4,8 @@ import {
   latestMapLayerItems,
   MAP_EVENTS,
   pendingMapFocus,
-} from "./map-events.js?v=e8fd6590839f";
-import { optimizeBaseMapStyle } from "./map-style.js?v=e8fd6590839f";
+} from "./map-events.js?v=fb016a65ff3a";
+import { optimizeBaseMapStyle } from "./map-style.js?v=fb016a65ff3a";
 import {
   boundsToLngLatBounds,
   CHOROPLETH_STOPS,
@@ -15,11 +15,11 @@ import {
   mapLayerForKind,
   normalizeMapPoint,
   radiusCirclePolygon,
-} from "./map-utils.js?v=e8fd6590839f";
-import * as maplibregl from "./vendor/maplibre/maplibre-gl.mjs?v=6.22.0";
+} from "./map-utils.js?v=fb016a65ff3a";
+import * as maplibregl from "./vendor/maplibre/maplibre-gl.mjs?v=6.23.1";
 
 const LIBERTY_STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
-const MAPLIBRE_VERSION = "6.22.0";
+const MAPLIBRE_VERSION = "6.23.1";
 
 async function lightweightLibertyStyle() {
   try {
